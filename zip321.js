@@ -488,7 +488,13 @@
   function isSale(e) {
     return !!e && isOrderCode(e.order) && checkAddress(e.address).ok && parseAmount(e.amount).ok &&
       SALE_STATUSES.hasOwnProperty(e.status) && typeof e.createdAt === "number" &&
-      (e.demo === undefined || typeof e.demo === "boolean");
+      (e.demo === undefined || typeof e.demo === "boolean") &&
+      (e.txids === undefined || (Array.isArray(e.txids) && e.txids.length <= 20 && e.txids.every(isTxid)));
+  }
+
+  // A real txid (64 hex digits, explorer order) or a simulated demo one.
+  function isTxid(t) {
+    return typeof t === "string" && /^([0-9a-f]{64}|demo-[A-Za-z0-9-]{1,40})$/.test(t);
   }
 
   // Reads stored JSON; anything broken or tampered with is dropped instead of breaking the page.
@@ -514,16 +520,42 @@
       status: entry.status,
       createdAt: old ? old.createdAt : entry.createdAt,
       paidAt: (old && old.paidAt) || (entry.status === "paid" ? entry.paidAt : undefined),
-      demo: entry.demo !== undefined ? entry.demo : old ? old.demo : undefined
+      demo: entry.demo !== undefined ? entry.demo : old ? old.demo : undefined,
+      txids: entry.txids && entry.txids.length ? entry.txids.slice(0, 20) : old ? old.txids : undefined
     };
     if (old && SALE_STATUSES[old.status] > SALE_STATUSES[entry.status]) merged.status = old.status;
     if (merged.paidAt === undefined) delete merged.paidAt;
     if (merged.demo === undefined) delete merged.demo;
+    if (merged.txids === undefined) delete merged.txids;
     if (!isSale(merged)) return list || [];
     return [merged].concat(rest).slice(0, max);
   }
 
+  // One CSV cell. A spreadsheet runs a cell that starts with = + - @ (or tab / CR) as a formula,
+  // so such cells get a leading apostrophe; cells with commas, quotes or line breaks are quoted.
+  function csvCell(v) {
+    var t = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+
+  function salesToCsv(list) {
+    var rows = [["order", "amount", "unit", "status", "demo", "created_at", "paid_at", "txids"]];
+    (list || []).forEach(function (e) {
+      var unit = checkAddress(e.address).network === "mainnet" ? "ZEC" : "TAZ";
+      rows.push([
+        e.order, e.amount, unit, e.status, e.demo ? "yes" : "no",
+        new Date(e.createdAt).toISOString(),
+        e.paidAt ? new Date(e.paidAt).toISOString() : "",
+        (e.txids || []).join(" ")
+      ]);
+    });
+    return rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n") + "\r\n";
+  }
+
   return {
+    csvCell: csvCell,
+    salesToCsv: salesToCsv,
     parseSales: parseSales,
     updateSales: updateSales,
     decodeBech32m: decodeBech32m,

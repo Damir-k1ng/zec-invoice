@@ -48,7 +48,10 @@
     <section id="sales" class="card hidden" aria-labelledby="sales-title">
       <div class="sales-head">
         <h2 id="sales-title">Sales on this device</h2>
-        <button type="button" class="ghost small" id="sales-clear">Clear</button>
+        <span>
+          <button type="button" class="ghost small" id="sales-export">Export CSV</button>
+          <button type="button" class="ghost small" id="sales-clear">Clear</button>
+        </span>
       </div>
       <table class="sales">
         <thead><tr><th>Order</th><th>Amount</th><th>Status</th><th>Time</th></tr></thead>
@@ -81,6 +84,20 @@
         <span id="status-text">Waiting for payment…</span>
       </div>
 
+      <div class="demo-panel hidden" id="demo-panel" aria-live="polite">
+        <p class="label">Demo: try to cheat</p>
+        <div class="demo-buttons">
+          <button type="button" class="secondary small" data-scenario="pay">Pay in full</button>
+          <button type="button" class="secondary small" data-scenario="underpay">Pay half</button>
+          <button type="button" class="secondary small" data-scenario="topup">Pay half, then the rest</button>
+          <button type="button" class="secondary small" data-scenario="edited-link">Edit the amount in the link</button>
+          <button type="button" class="secondary small" data-scenario="wrong-code">Use another order's code</button>
+          <button type="button" class="secondary small" data-scenario="no-memo">Pay without a memo</button>
+        </div>
+        <p class="note" id="demo-explanation"></p>
+        <ul class="demo-seen" id="demo-seen"></ul>
+      </div>
+
       <details>
         <summary>Payment details</summary>
         <p class="label">Pay to</p>
@@ -93,6 +110,7 @@
 
       <div class="actions" id="seller-actions">
         <button type="button" class="secondary" id="copy-link">Copy link for the customer</button>
+        <button type="button" class="ghost" id="notify">🔔 Alert me when paid</button>
         <button type="button" class="ghost" id="new-invoice">New invoice</button>
       </div>
       <p class="toast" id="toast" role="status"></p>
