@@ -1,0 +1,16 @@
+{
+  "about": "Claims about real Zcash testnet payments to the ZEC Invoice demo shop. Check them with: npm run verify (see PROOF.md).",
+  "network": "testnet",
+  "shop_address": "utest1j8rm2x2dyaddncrk8fyyzkjkmz4mv5es56zs64qfgztqt8jnsdxawc339j056dtr48jvxf6v5z2sx7rze0rt9ldpa62syjxmmr0a9hv7tr6sxtl5ldfrx0pglagh7vn56jn8uejcvjqv9ztnrjkjws0mq67wp9mr6kqkhlyshajslq7eavtgkqaqkzzdkyyjjrjhz5j385k65cvx329",
+  "birthday": 4762460,
+  "confirmations": 3,
+  "orders": [
+    {
+      "order": "ZI-5WPV-5YUU",
+      "zats": 1000000,
+      "expect": "paid",
+      "txids": ["884162922cb9435ad3a116ebe917af6d7490b4e92e2934e6e4fd12def5f98b30"]
+    }
+  ],
+  "unmatched": []
+}
