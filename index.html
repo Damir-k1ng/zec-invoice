@@ -44,6 +44,19 @@
       </form>
     </section>
 
+    <!-- Seller: invoices made on this device (localStorage only) -->
+    <section id="sales" class="card hidden" aria-labelledby="sales-title">
+      <div class="sales-head">
+        <h2 id="sales-title">Sales on this device</h2>
+        <button type="button" class="ghost small" id="sales-clear">Clear</button>
+      </div>
+      <table class="sales">
+        <thead><tr><th>Order</th><th>Amount</th><th>Status</th><th>Time</th></tr></thead>
+        <tbody id="sales-rows"></tbody>
+      </table>
+      <p class="note">Kept only in this browser. Nothing is sent to any server, and clearing the browser's site data deletes it.</p>
+    </section>
+
     <!-- The invoice itself (seller and customer see the same thing) -->
     <section id="invoice" class="card hidden" aria-live="polite">
       <div class="invoice-head">

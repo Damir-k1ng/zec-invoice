@@ -59,6 +59,7 @@
     };
     history.replaceState(null, "", Z.encodeInvoice(inv));
     rememberOwnOrder(inv.order);
+    recordSale({ order: inv.order, address: inv.address, amount: inv.amount, status: "waiting", createdAt: Date.now() });
     showInvoice(inv, true);
   });
 
@@ -89,10 +90,11 @@
     $("qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
 
     $("create").classList.add("hidden");
+    $("sales").classList.add("hidden");
     $("invoice").classList.remove("hidden");
     $("seller-actions").classList.toggle("hidden", !isSeller);
     setStatus("waiting", "Waiting for payment…");
-    startPolling(inv);
+    startPolling(inv, isSeller);
   }
 
   function setStatus(kind, text) {
@@ -102,7 +104,7 @@
 
   // The payment checker (server/) runs next to the seller's watch-only wallet and serves this page.
   // On a static host (GitHub Pages) there is no checker, so the page says where the check happens.
-  function startPolling(inv) {
+  function startPolling(inv, isSeller) {
     clearTimeout(pollTimer);
     var zats = Z.parseAmount(inv.amount).zats;
     var url = "api/invoices/" + encodeURIComponent(inv.order) + "?zats=" + zats;
@@ -116,6 +118,10 @@
         .then(function (s) {
           if (current !== inv) return;
           var tag = s.demo ? " (demo, simulated)" : "";
+          // Demo statuses are simulated: they are logged, but marked as demo.
+          if (isSeller) {
+            recordSale({ order: inv.order, address: inv.address, amount: inv.amount, status: s.status, createdAt: Date.now(), paidAt: Date.now(), demo: !!s.demo });
+          }
           var unit = unitFor(Z.checkAddress(inv.address).network);
           if (s.status === "paid") {
             setStatus("paid", "Paid ✓ " + Z.formatZec(s.zats) + " " + unit + " · " + s.confirmations + " confirmations" + tag);
@@ -169,6 +175,52 @@
     descEl.value = "";
     $("invoice").classList.add("hidden");
     $("create").classList.remove("hidden");
+    renderSales();
+  });
+
+  // ------------------------------------------------------------ sales log
+  function readSales() {
+    try { return Z.parseSales(localStorage.getItem("zec-invoice:sales")); } catch (e) { return []; }
+  }
+  function recordSale(entry) {
+    try { localStorage.setItem("zec-invoice:sales", JSON.stringify(Z.updateSales(readSales(), entry))); } catch (e) { /* storage full or off */ }
+  }
+  var STATUS_TEXT = { waiting: "Waiting", underpaid: "Underpaid", mined: "In a block", paid: "Paid ✓" };
+  function cell(tr, text, cls) {
+    var td = document.createElement("td");
+    td.textContent = text;
+    if (cls) td.className = cls;
+    tr.appendChild(td);
+    return td;
+  }
+  // Built with textContent only: stored data is never parsed as HTML.
+  function renderSales() {
+    var list = readSales();
+    var body = $("sales-rows");
+    body.textContent = "";
+    list.forEach(function (e) {
+      var tr = document.createElement("tr");
+      var td = cell(tr, "");
+      var a = document.createElement("a");
+      a.href = Z.encodeInvoice({ address: e.address, amount: e.amount, order: e.order });
+      a.textContent = e.order;
+      td.appendChild(a);
+      cell(tr, e.amount + " " + unitFor(Z.checkAddress(e.address).network));
+      cell(tr, STATUS_TEXT[e.status] + (e.demo ? " (demo)" : ""), e.status === "paid" ? "paid" : "muted");
+      var when = new Date(e.paidAt || e.createdAt);
+      cell(tr, when.toLocaleDateString() + " " + when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), "muted");
+      body.appendChild(tr);
+    });
+    $("sales").classList.toggle("hidden", list.length === 0);
+  }
+  $("sales-clear").addEventListener("click", function () {
+    if (!window.confirm("Delete the sales list on this device? Payments on chain are not affected.")) return;
+    localStorage.removeItem("zec-invoice:sales");
+    renderSales();
+  });
+  window.addEventListener("hashchange", function () {
+    var inv = Z.decodeInvoice(location.hash);
+    if (inv) showInvoice(inv, ownOrders().indexOf(inv.order) !== -1);
   });
 
   // Orders created on this device: after a reload the seller still sees the seller buttons.
@@ -184,4 +236,5 @@
   // Opening a shared link (…#to=…&amt=…&order=…) shows the invoice to the customer.
   var shared = Z.decodeInvoice(location.hash);
   if (shared) showInvoice(shared, ownOrders().indexOf(shared.order) !== -1);
+  else renderSales();
 })();
