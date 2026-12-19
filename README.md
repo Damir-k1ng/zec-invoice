@@ -4,7 +4,7 @@
 > Category: **Payments, Finance & Commerce**. Network: **Zcash testnet**.
 
 ## 1. Team
-- _Your name_ — solo builder
+- Damir Kabdulla — solo builder
 
 ## 2. Project description
 ZEC Invoice lets a small seller (a shop, a freelancer, a musician) accept private
