@@ -2,6 +2,8 @@
   "about": "Claims about real Zcash testnet payments to the ZEC Invoice demo shop. Check them with: npm run verify (see PROOF.md).",
   "network": "testnet",
   "shop_address": "utest1j8rm2x2dyaddncrk8fyyzkjkmz4mv5es56zs64qfgztqt8jnsdxawc339j056dtr48jvxf6v5z2sx7rze0rt9ldpa62syjxmmr0a9hv7tr6sxtl5ldfrx0pglagh7vn56jn8uejcvjqv9ztnrjkjws0mq67wp9mr6kqkhlyshajslq7eavtgkqaqkzzdkyyjjrjhz5j385k65cvx329",
+  "shop_viewing_key_note": "TESTNET viewing key of the demo shop only, published on purpose so anyone can run npm run verify. It can see this demo shop's payments and cannot spend.",
+  "shop_viewing_key": "uviewtest1mljzwvt0ydfugt4gfv4cjf3kc854cvfjf8gdsky3459h9gtu4y46hjzeaqq2psvxzllw42dtxwc220se628zx42axd3sk02yg2pknwsvlmc5uywrey585m08ce8hc620wpngknga69d4d72etn5tg845x2uwsvkwnk34dcnh3hrlnyppvs2p4pl2stqhqtqjcdl4cw0n2e3n3lzq6u947zjtj9ck47m6cmfxpy4wtavqnh6hremqdw0pfa9eqhxjdhkl0fk0yvmwkc0mpj0dmnmn3s9d57j56terxm3dsdxftnnadr74y3tr5c23kepdesf77pf9q5d6mzw6rapa50a25hzu74zfjsnh7z7cqrnprvlnyqatsqrjf6hwm5urnlrrnp6y58pwk3g5tnx8trmruzyh2cxn9efjlaz72p86632rlrmcd64jpx0wslfwm7m7c5cqntjx7pfnrw7wwa7pzyuvra58r444aplqc54tyg7uau42rfj3",
   "birthday": 4762460,
   "confirmations": 3,
   "orders": [

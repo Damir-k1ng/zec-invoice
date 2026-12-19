@@ -83,14 +83,18 @@ uses nothing from earlier runs.
 
 ```sh
 export ZCASH_DEVTOOL=/path/to/zcash-devtool        # built as in README section 4
-export ZEC_INVOICE_UFVK=uviewtest1…                # the shop's viewing key
 npm run verify
 ```
 
 Output: one `OK` or `FAIL` line per claim; exit code 0 if every claim holds, 1 if one does
-not, 2 if it could not check. The shop's testnet viewing key is not committed to the
-repository; the author gives it on request. It can see this demo shop's history and cannot
-spend.
+not, 2 if it could not check.
+
+**The demo shop's viewing key is published** in `proof/evidence.json` (`shop_viewing_key`), so
+nothing else is needed. It is a **testnet** key (`uviewtest1…`) of the demo shop wallet
+`zec-shop` only, a wallet made for this project and used for nothing else: it can see this
+demo shop's payments, incoming and outgoing, and **cannot spend**. `npm run verify` refuses a
+mainnet key in that field. To check with another key, set `ZEC_INVOICE_UFVK` or
+`ZEC_INVOICE_UFVK_FILE`; it takes precedence.
 
 **Run on 19 December 2026 on the author's MacBook (fresh wallet, synced from block 4,762,460):**
 

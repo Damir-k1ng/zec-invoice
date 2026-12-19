@@ -23,8 +23,10 @@ npm run demo    # open http://localhost:8787, create an invoice, watch it turn P
                 # then press the "try to cheat" buttons
 ```
 
-- **Evidence:** [PROOF.md](PROOF.md) lists every real testnet payment and how to re-check it
-  yourself (`npm run verify` rebuilds a watch-only wallet and checks each claim on chain).
+- **Evidence:** [PROOF.md](PROOF.md) lists every real testnet payment. Re-check them on chain
+  yourself with `npm run verify` (needs zcash-devtool, see section 4): it rebuilds a
+  watch-only wallet from the demo shop's **published testnet viewing key** and checks each
+  claim.
 - **Threat model:** [SECURITY.md](SECURITY.md).
 
 - **Live app (no install):** <https://damir-k1ng.github.io/zec-invoice/>
