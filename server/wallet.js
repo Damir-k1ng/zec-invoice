@@ -4,17 +4,21 @@
 "use strict";
 const { execFile } = require("node:child_process");
 const { createHash } = require("node:crypto");
-const { existsSync, mkdirSync } = require("node:fs");
+const { existsSync, mkdirSync, chmodSync } = require("node:fs");
 const { homedir } = require("node:os");
 const { join } = require("node:path");
 const { groupPayments } = require("./checker.js");
+const { redact, UFVK_RE } = require("./config.js");
 
-function runDevtool(bin, args) {
+// Runs zcash-devtool. Its error text (stderr, or Node's "Command failed: <full command line>")
+// can contain the viewing key, so every message is redacted before it goes anywhere.
+function runDevtool(bin, args, secrets = []) {
   return new Promise((resolve, reject) => {
     const p = execFile(bin, args, { timeout: 15 * 60 * 1000, maxBuffer: 64 << 20 }, (err, stdout, stderr) => {
       if (err) {
-        const msg = (stderr || err.message).replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").slice(-3).join(" ");
-        reject(new Error(msg));
+        const raw = (stderr && String(stderr).trim()) || (err.code === "ENOENT" ? `zcash-devtool not found at "${bin}"` : err.message);
+        const msg = String(raw).replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").slice(-3).join(" ");
+        reject(new Error(redact(msg, secrets)));
       } else resolve(stdout);
     });
     p.stdin.end(); // some commands read optional input from stdin; never let them wait for it
@@ -22,17 +26,20 @@ function runDevtool(bin, args) {
 }
 
 class WatchWallet {
+  #ufvk; // private: never part of JSON, logs or the API
+
   constructor({ ufvk, birthday, devtool = process.env.ZCASH_DEVTOOL || "zcash-devtool", server = "zecrocks", dir }) {
-    if (!/^uview(test)?1[02-9ac-hj-np-z]+$/.test(ufvk || "")) {
+    if (!UFVK_RE.test(ufvk || "")) {
       throw new Error("A Unified Full Viewing Key (uviewtest1… or uview1…) is needed.");
     }
-    this.ufvk = ufvk;
+    this.#ufvk = ufvk;
     this.birthday = birthday;
     this.devtool = devtool;
     this.server = server;
     // One folder per key, so a different shop never mixes up its payments with this one.
     const id = createHash("sha256").update(ufvk).digest("hex").slice(0, 12);
-    this.dir = dir || join(homedir(), ".zec-invoice", "watch-" + id);
+    this.home = dir ? null : join(homedir(), ".zec-invoice"); // our own folder, safe to chmod
+    this.dir = dir || join(this.home, "watch-" + id);
     this.tip = null;
     this.payments = [];
     this.lastSync = null;
@@ -40,13 +47,19 @@ class WatchWallet {
   }
 
   wallet(args) {
-    return runDevtool(this.devtool, ["wallet", "-w", this.dir, ...args]);
+    return runDevtool(this.devtool, ["wallet", "-w", this.dir, ...args], [this.#ufvk]);
   }
 
   async init() {
+    // The wallet database stores the viewing key: only this user may open the folder.
+    mkdirSync(this.dir, { recursive: true, mode: 0o700 });
+    for (const d of [this.home, this.dir].filter(Boolean)) {
+      try { chmodSync(d, 0o700); } catch { /* not ours to change, e.g. on Windows */ }
+    }
     if (existsSync(join(this.dir, "data.sqlite"))) return false;
-    mkdirSync(this.dir, { recursive: true });
-    const args = ["init-fvk", "--name", "zec-invoice", "--fvk", this.ufvk, "-s", this.server];
+    // zcash-devtool takes the key only as an argument (no stdin or environment option), so
+    // `ps` can show it while this one-time import runs. See "Limitations" in the README.
+    const args = ["init-fvk", "--name", "zec-invoice", "--fvk", this.#ufvk, "-s", this.server];
     if (this.birthday) args.push("--birthday", String(this.birthday));
     await this.wallet(args);
     return true;

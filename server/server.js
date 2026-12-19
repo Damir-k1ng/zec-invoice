@@ -2,6 +2,7 @@
 // ZEC Invoice payment checker: serves the invoice page and tells it when an order is paid.
 //
 //   ZEC_INVOICE_UFVK=uviewtest1… npm start      real payments, watch-only wallet (zcash-devtool)
+//   ZEC_INVOICE_UFVK_FILE=~/.zec-invoice/ufvk npm start   the same, key read from a chmod-600 file
 //   npm run demo                                 no wallet needed: payments are simulated
 //
 // It listens on 127.0.0.1 only: the viewing key and the list of payments stay on this computer.
@@ -12,45 +13,37 @@ const { join, resolve, sep, extname } = require("node:path");
 const { isOrderCode } = require("../web/zip321.js");
 const { invoiceStatus } = require("./checker.js");
 
-const args = process.argv.slice(2);
-const opt = (name, fallback) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args[i + 1] : fallback;
-};
+const { parseConfig, loadUfvk, redact } = require("./config.js");
+const { createDemoSource } = require("./demo.js");
 
-const DEMO = args.includes("--demo") || process.env.ZEC_INVOICE_DEMO === "1";
-const PORT = Number(opt("--port", process.env.PORT || 8787));
-const HOST = opt("--host", "127.0.0.1");
-const REQUIRED = Number(opt("--confirmations", process.env.ZEC_INVOICE_CONFIRMATIONS || 3));
-const SYNC_SECONDS = Number(opt("--sync-seconds", 20));
+// Every setting is checked before anything starts: a typo must stop the checker, not leave
+// it running with a value (like NaN confirmations) that would never mark an order paid.
+let config;
+let ufvk = null;
+try {
+  config = parseConfig(process.argv.slice(2), process.env);
+  if (!config.demo) ufvk = loadUfvk(process.env);
+} catch (e) {
+  console.error("ZEC Invoice: " + redact(e.message));
+  process.exit(1);
+}
+// Child processes (zcash-devtool) must not inherit the key through the environment.
+delete process.env.ZEC_INVOICE_UFVK;
+
+const HOST = "127.0.0.1";
+const { port: PORT, confirmations: REQUIRED, syncSeconds: SYNC_SECONDS } = config;
 const WEB = resolve(__dirname, "..", "web");
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
 
 // ------------------------------------------------------------ payment source
 let source;
-if (DEMO) {
-  // Simulated chain: the first time an order is asked about, a payment for it appears
-  // 15 seconds later and gets one confirmation every 10 seconds.
-  const started = new Map();
-  source = {
-    mode: "demo",
-    status(order, zats) {
-      if (!started.has(order)) started.set(order, Date.now());
-      const age = (Date.now() - started.get(order)) / 1000;
-      const confirmations = age < 15 ? 0 : 1 + Math.floor((age - 15) / 10);
-      const payments = confirmations ? [{ txid: "demo-" + order, zats, memos: ["ZEC Invoice " + order], order, height: 1000, confirmations }] : [];
-      return { ...invoiceStatus(order, zats, payments, REQUIRED), demo: true };
-    },
-    health: () => ({ mode: "demo" }),
-  };
+if (config.demo) {
+  source = createDemoSource({ required: REQUIRED });
 } else {
   const { WatchWallet } = require("./wallet.js");
-  const wallet = new WatchWallet({
-    ufvk: opt("--ufvk", process.env.ZEC_INVOICE_UFVK),
-    birthday: opt("--birthday", process.env.ZEC_INVOICE_BIRTHDAY),
-    server: opt("--server", process.env.ZEC_INVOICE_SERVER || "zecrocks"),
-  });
+  const wallet = new WatchWallet({ ufvk, birthday: config.birthday, server: config.server });
+  ufvk = null;
   source = {
     mode: "wallet",
     status: (order, zats) => ({ ...invoiceStatus(order, zats, wallet.payments, REQUIRED), tip: wallet.tip, synced: !!wallet.lastSync }),
@@ -118,8 +111,12 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+server.on("error", (e) => {
+  console.error(`ZEC Invoice: cannot listen on ${HOST}:${PORT} (${e.code || e.message}).` + (e.code === "EADDRINUSE" ? " Is it already running? Try --port 8788." : ""));
+  process.exit(1);
+});
 server.listen(PORT, HOST, () => {
-  console.log(`ZEC Invoice ${DEMO ? "(DEMO, simulated payments) " : ""}on http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}`);
+  console.log(`ZEC Invoice ${config.demo ? "(DEMO, simulated payments) " : ""}on http://${HOST}:${PORT}`);
   console.log(`An order counts as paid after ${REQUIRED} confirmation(s).`);
 });
 
