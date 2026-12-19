@@ -137,7 +137,7 @@ payments: underpaid, top-up, edited link, another order's code, no memo
 | Bad settings stop the checker (no NaN confirmations) | `test/config.test.js` "the checker stops with exit code 1 on a bad number" |
 | The viewing key is never on the command line, in logs or in errors | `test/config.test.js` "--ufvk is refused…", "a failing zcash-devtool never puts the key in the error" |
 | The sales log stays in the browser; CSV cells cannot run as formulas | `web/app.js` (no network call), `test/zip321.test.js` "csvCell…" |
-| 76 tests pass on Node 22 and 24 | GitHub Actions badge in the README |
+| 77 tests pass on Node 22 and 24 | GitHub Actions badge in the README |
 
 ## 4. What is not proven here
 - Mainnet: never tested.

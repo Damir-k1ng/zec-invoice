@@ -51,6 +51,16 @@ function checkEvidence(evidence, payments, required) {
   return results;
 }
 
+// A key published in an evidence file must be a testnet Unified Full Viewing Key.
+function publishedTestnetKey(key) {
+  const { UFVK_RE } = require("./config.js");
+  const k = String(key).trim();
+  if (!UFVK_RE.test(k) || !k.startsWith("uviewtest1")) {
+    throw new Error("shop_viewing_key in the evidence file must be a testnet viewing key (uviewtest1…).");
+  }
+  return k;
+}
+
 async function main() {
   const { loadUfvk, redact } = require("./config.js");
   const { WatchWallet } = require("./wallet.js");
@@ -58,7 +68,16 @@ async function main() {
   let evidence, ufvk;
   try {
     evidence = JSON.parse(readFileSync(file, "utf8"));
-    ufvk = loadUfvk(process.env);
+    if (process.env.ZEC_INVOICE_UFVK != null || process.env.ZEC_INVOICE_UFVK_FILE != null) {
+      ufvk = loadUfvk(process.env);
+    } else if (evidence.shop_viewing_key) {
+      // The demo shop's TESTNET viewing key, published on purpose so anyone can re-check the claims.
+      // It can see the demo shop's payments and cannot spend; a mainnet key is refused here.
+      ufvk = publishedTestnetKey(evidence.shop_viewing_key);
+      console.log("Using the demo shop's published testnet viewing key (can see, cannot spend).");
+    } else {
+      ufvk = loadUfvk(process.env); // throws the "No viewing key" hint
+    }
   } catch (e) {
     console.error("verify: " + redact(e.message));
     process.exit(2);
@@ -91,4 +110,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { checkEvidence };
+module.exports = { checkEvidence, publishedTestnetKey };

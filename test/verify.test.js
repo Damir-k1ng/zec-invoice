@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { join } = require("node:path");
-const { checkEvidence } = require("../server/verify.js");
+const { checkEvidence, publishedTestnetKey } = require("../server/verify.js");
 const evidenceFile = require("../proof/evidence.json");
 
 const TX1 = "884162922cb9435ad3a116ebe917af6d7490b4e92e2934e6e4fd12def5f98b30";
@@ -50,11 +50,14 @@ test("the committed evidence file is well-formed", () => {
   assert.ok(evidenceFile.orders.length >= 1);
   // Every claim is checkable: an empty payment list makes each one fail, none is malformed.
   for (const r of checkEvidence(evidenceFile, [], 3)) assert.doesNotMatch(r.detail, /malformed/);
-  assert.ok(!JSON.stringify(evidenceFile).match(/uview|seed|mnemonic/i), "no keys in the evidence file");
+  // The only key allowed in the evidence file is the demo shop's published TESTNET viewing key.
+  const { shop_viewing_key: key, ...rest } = evidenceFile;
+  assert.ok(!JSON.stringify(rest).match(/uview|seed|mnemonic|identity/i), "no other keys in the evidence file");
+  if (key !== undefined) assert.equal(publishedTestnetKey(key), key.trim());
 });
 
-test("verify without a viewing key stops with exit code 2", async () => {
-  const env = { ...process.env };
+test("verify stops with exit code 2 when it cannot check (no key, or no zcash-devtool)", async () => {
+  const env = { ...process.env, ZCASH_DEVTOOL: "/nonexistent/zcash-devtool" };
   delete env.ZEC_INVOICE_UFVK;
   delete env.ZEC_INVOICE_UFVK_FILE;
   const code = await new Promise((resolve) => {
@@ -79,4 +82,11 @@ test("testnet-cases --dry-run plans four cases and sends nothing", async () => {
   assert.equal(plan.unmatched.length, 1);
   // The plan's claims are well-formed for npm run verify.
   for (const r of checkEvidence(plan, [], 3)) assert.doesNotMatch(r.detail, /malformed/);
+});
+
+test("a published key must be a testnet viewing key", () => {
+  assert.throws(() => publishedTestnetKey("uview1" + "qpzry9x8gf2tvdw0s3jn54khce6mua7l".repeat(4)), /testnet viewing key/);
+  assert.throws(() => publishedTestnetKey("abandon abandon ability"), /testnet viewing key/);
+  const k = "uviewtest1" + "qpzry9x8gf2tvdw0s3jn54khce6mua7l".repeat(4);
+  assert.equal(publishedTestnetKey(" " + k + "\n"), k);
 });
