@@ -156,3 +156,11 @@ table.sales td:first-child, table.sales td:nth-child(2) { white-space: nowrap; }
   table.sales { font-size: 12px; }
   table.sales th, table.sales td { padding: 6px 3px; }
 }
+
+.demo-panel { margin: 10px 0 4px; padding: 12px; border: 1px dashed var(--zec); border-radius: 10px; background: #fffdf5; }
+.demo-panel .label { margin-top: 0; }
+.demo-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.demo-buttons button.active { border-color: var(--zec-dark); background: #fff3cc; }
+.demo-seen { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+.demo-seen .counted { color: var(--ok); }
+.demo-seen .ignored { color: var(--bad); }

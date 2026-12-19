@@ -65,6 +65,8 @@
 
   function showInvoice(inv, isSeller) {
     current = inv;
+    demoScenario = "pay";
+    document.title = "ZEC Invoice: private Zcash payments by QR code";
     var a = Z.checkAddress(inv.address);
     setNetwork(a.network);
     var memo = Z.memoFor(inv.order);
@@ -104,12 +106,16 @@
 
   // The payment checker (server/) runs next to the seller's watch-only wallet and serves this page.
   // On a static host (GitHub Pages) there is no checker, so the page says where the check happens.
+  var demoScenario = "pay";
+  var notifiedPaid = {};
+
   function startPolling(inv, isSeller) {
     clearTimeout(pollTimer);
     var zats = Z.parseAmount(inv.amount).zats;
-    var url = "api/invoices/" + encodeURIComponent(inv.order) + "?zats=" + zats;
 
     function tick() {
+      var url = "api/invoices/" + encodeURIComponent(inv.order) + "?zats=" + zats +
+        (demoScenario !== "pay" ? "&scenario=" + encodeURIComponent(demoScenario) : "");
       fetch(url, { cache: "no-store" })
         .then(function (r) {
           if (!r.ok) throw new Error("HTTP " + r.status);
@@ -118,14 +124,17 @@
         .then(function (s) {
           if (current !== inv) return;
           var tag = s.demo ? " (demo, simulated)" : "";
+          showDemoPanel(s);
           // Demo statuses are simulated: they are logged, but marked as demo.
           if (isSeller) {
-            recordSale({ order: inv.order, address: inv.address, amount: inv.amount, status: s.status, createdAt: Date.now(), paidAt: Date.now(), demo: !!s.demo });
+            recordSale({ order: inv.order, address: inv.address, amount: inv.amount, status: s.status,
+              createdAt: Date.now(), paidAt: Date.now(), demo: !!s.demo, txids: s.txids || [] });
           }
           var unit = unitFor(Z.checkAddress(inv.address).network);
           if (s.status === "paid") {
             setStatus("paid", "Paid ✓ " + Z.formatZec(s.zats) + " " + unit + " · " + s.confirmations + " confirmations" + tag);
-            return; // final state: stop polling
+            if (isSeller) announcePaid(inv, Z.formatZec(s.zats) + " " + unit);
+            return; // final state: stop polling (a demo scenario button starts it again)
           }
           if (s.status === "underpaid") {
             setStatus("mined", "Received " + Z.formatZec(s.zats) + " of " + inv.amount + " " + unit + ": waiting for the rest…" + tag);
@@ -139,11 +148,80 @@
         })
         .catch(function () {
           if (current !== inv) return;
+          $("demo-panel").classList.add("hidden");
           setStatus("offline", "The seller's payment checker confirms this order once the payment arrives.");
         });
     }
     tick();
   }
+
+  // ------------------------------------------------- demo: "try to cheat"
+  // Only shown when the checker runs with --demo. Each button replays this invoice with a
+  // dishonest or broken payment; the verdict comes from the checker's real matching rules.
+  function showDemoPanel(s) {
+    var panel = $("demo-panel");
+    if (!s.demo) { panel.classList.add("hidden"); return; }
+    panel.classList.remove("hidden");
+    var buttons = panel.querySelectorAll("button[data-scenario]");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].classList.toggle("active", buttons[i].getAttribute("data-scenario") === s.scenario);
+    }
+    $("demo-explanation").textContent = s.explanation || "";
+    var list = $("demo-seen");
+    list.textContent = "";
+    (s.seen || []).forEach(function (x) {
+      var li = document.createElement("li");
+      li.textContent = "Wallet saw " + Z.formatZec(x.zats) + " with memo " + (x.memo ? "\u201c" + x.memo + "\u201d" : "(none)") +
+        (x.counted ? ": counted for this order" : ": not counted for this order");
+      li.className = x.counted ? "counted" : "ignored";
+      list.appendChild(li);
+    });
+    if (!(s.seen || []).length) {
+      var li = document.createElement("li");
+      li.textContent = "No payment in a block yet.";
+      list.appendChild(li);
+    }
+  }
+
+  $("demo-panel").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-scenario]");
+    if (!b || !current) return;
+    demoScenario = b.getAttribute("data-scenario");
+    delete notifiedPaid[current.order];
+    setStatus("waiting", "Waiting for payment… (demo, simulated)");
+    startPolling(current, $("seller-actions").classList.contains("hidden") === false);
+  });
+
+  // ------------------------------------------------------ "paid" alerts
+  // A short beep, the tab title, and a system notification if the seller allowed them.
+  var audio = null;
+  function beep() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.15, audio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.4);
+      o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + 0.4);
+    } catch (e) { /* no audio: the status line still says Paid */ }
+  }
+  function announcePaid(inv, amountText) {
+    if (notifiedPaid[inv.order]) return;
+    notifiedPaid[inv.order] = true;
+    document.title = "✅ Paid · " + inv.order;
+    beep();
+    if (window.Notification && Notification.permission === "granted") {
+      try { new Notification("Order " + inv.order + " paid", { body: amountText + " received." }); } catch (e) { /* ignore */ }
+    }
+  }
+  $("notify").addEventListener("click", function () {
+    beep(); // unlocks audio with this click
+    if (!window.Notification) { toast("This browser has no notifications; you will still hear a beep."); return; }
+    Notification.requestPermission().then(function (p) {
+      toast(p === "granted" ? "You will get a notification when an order is paid." : "Notifications are off; you will still hear a beep.");
+    });
+  });
 
   function toast(text) {
     $("toast").textContent = text;
@@ -213,6 +291,17 @@
     });
     $("sales").classList.toggle("hidden", list.length === 0);
   }
+  $("sales-export").addEventListener("click", function () {
+    var csv = Z.salesToCsv(readSales());
+    var url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "zec-invoice-sales-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
   $("sales-clear").addEventListener("click", function () {
     if (!window.confirm("Delete the sales list on this device? Payments on chain are not affected.")) return;
     localStorage.removeItem("zec-invoice:sales");

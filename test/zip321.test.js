@@ -204,3 +204,31 @@ test("sales log: broken or tampered storage is ignored, bad entries are not stor
   const before = [{ order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "waiting", createdAt: 1 }];
   assert.deepEqual(Z.updateSales(before, { order: "bad", address: TEST_UA, amount: "1", status: "paid", createdAt: 2 }), before);
 });
+
+test("sales log keeps txids, and CSV export neutralises spreadsheet formulas", () => {
+  const tx = "884162922cb9435ad3a116ebe917af6d7490b4e92e2934e6e4fd12def5f98b30";
+  let list = Z.updateSales([], { order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "waiting", createdAt: Date.UTC(2026, 11, 19, 14, 0) });
+  list = Z.updateSales(list, { order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "paid", createdAt: 0, paidAt: Date.UTC(2026, 11, 19, 14, 5), txids: [tx] });
+  assert.deepEqual(list[0].txids, [tx]);
+  // A later update without txids keeps them; a bad txid makes the entry invalid, so it is not stored.
+  list = Z.updateSales(list, { order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "paid", createdAt: 0 });
+  assert.deepEqual(list[0].txids, [tx]);
+  assert.deepEqual(Z.updateSales(list, { order: "ZI-2222-3333", address: TEST_UA, amount: "1", status: "paid", createdAt: 1, txids: ["=HYPERLINK(1)"] }), list);
+  const csv = Z.salesToCsv(list);
+  assert.equal(csv, "order,amount,unit,status,demo,created_at,paid_at,txids\r\n" +
+    `ZI-7F3K-9QXA,0.01,TAZ,paid,no,2026-12-19T14:00:00.000Z,2026-12-19T14:05:00.000Z,${tx}\r\n`);
+  assert.equal(Z.salesToCsv([]), "order,amount,unit,status,demo,created_at,paid_at,txids\r\n");
+});
+
+test("csvCell: formulas get an apostrophe, commas and quotes are quoted", () => {
+  assert.equal(Z.csvCell("=1+1"), "'=1+1");
+  assert.equal(Z.csvCell("+1"), "'+1");
+  assert.equal(Z.csvCell("-1"), "'-1");
+  assert.equal(Z.csvCell("@SUM(A1)"), "'@SUM(A1)");
+  assert.equal(Z.csvCell("\tx"), "'\tx");
+  assert.equal(Z.csvCell("a,b"), '"a,b"');
+  assert.equal(Z.csvCell('say "hi"'), '"say ""hi"""');
+  assert.equal(Z.csvCell("=a,b"), '"\'=a,b"');
+  assert.equal(Z.csvCell(null), "");
+  assert.equal(Z.csvCell("0.01"), "0.01");
+});

@@ -94,6 +94,12 @@ const server = http.createServer(async (req, res) => {
     const zats = Number(url.searchParams.get("zats"));
     if (!isOrderCode(order)) return send(res, 400, { error: "bad order code" });
     if (!Number.isSafeInteger(zats) || zats <= 0) return send(res, 400, { error: "bad amount" });
+    // Demo only: a "try to cheat" scenario chosen on the page. A real wallet ignores it.
+    const scenario = url.searchParams.get("scenario");
+    if (source.mode === "demo") {
+      if (scenario != null && !source.scenarios.includes(scenario)) return send(res, 400, { error: "unknown scenario" });
+      return send(res, 200, source.status(order, zats, scenario || "pay"));
+    }
     return send(res, 200, source.status(order, zats));
   }
   if (url.pathname === "/api/health") return send(res, 200, source.health());
