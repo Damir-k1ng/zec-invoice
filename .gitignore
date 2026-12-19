@@ -1,0 +1,10 @@
+# Wallets, keys and local config must never be committed
+wallet/
+*.wallet
+*.key
+.env
+config.local.*
+__pycache__/
+.venv/
+node_modules/
+.DS_Store
