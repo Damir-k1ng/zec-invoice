@@ -9,8 +9,45 @@
       "order": "ZI-5WPV-5YUU",
       "zats": 1000000,
       "expect": "paid",
-      "txids": ["884162922cb9435ad3a116ebe917af6d7490b4e92e2934e6e4fd12def5f98b30"]
+      "txids": [
+        "884162922cb9435ad3a116ebe917af6d7490b4e92e2934e6e4fd12def5f98b30"
+      ],
+      "case": "paid in full with the exact ZIP-321 URI from the page"
+    },
+    {
+      "order": "ZI-ADUJ-BAYH",
+      "zats": 2000000,
+      "expect": "paid",
+      "txids": [
+        "5738c7eb22e7e20aa287711f92bff8544a1122c3ee605e3e4716cc6b0287427d",
+        "cf83bdf8b129aaf0c620e5e50de275f966964f0d6ef1a1cab38a0568c60fa395"
+      ],
+      "case": "underpaid, then topped up with a second payment"
+    },
+    {
+      "order": "ZI-RJVS-Z3B8",
+      "zats": 2000000,
+      "expect": "underpaid",
+      "txids": [
+        "46d20f3e11ae62d44110a0a580a113e7fe0908d3390127e7dbe3aaf7d59a9235"
+      ],
+      "case": "paid a quarter of the invoice"
+    },
+    {
+      "order": "ZI-9FWW-GCUM",
+      "zats": 1000000,
+      "expect": "paid",
+      "txids": [
+        "2149f723e49ca121a96592a26fab15f0c85e352a305019bb84a34fb9bc6400f7"
+      ],
+      "case": "paid more than the invoice"
     }
   ],
-  "unmatched": []
+  "unmatched": [
+    {
+      "txid": "8d8db7a29ca8fab9983371bd9d1fa4d5ad03e09905b5f1c2fab20868cbbfc567",
+      "zats": 500000,
+      "case": "sent without a memo: must not pay any invoice"
+    }
+  ]
 }

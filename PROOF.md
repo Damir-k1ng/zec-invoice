@@ -15,6 +15,17 @@ birthday height 4,762,460. Wallet tool: zcash-devtool `main` at
 | 1 | Valar testnet faucet funds the buyer wallet with 0.125 TAZ | `c6e575d612b8ed26139cf9fdbb97c536d46c6cf6fcc5ae1895f971f38796aa85` | before 4,762,538 | (not a shop payment) |
 | 2 | Buyer pays invoice `ZI-5WPV-5YUU` (0.01 TAZ, "Song download") with `zcash-devtool wallet pay --payment-uri` and the exact ZIP-321 URI from the page. Memo `ZEC Invoice ZI-5WPV-5YUU`, pool **Ironwood**, fee 0.00002 TAZ | `884162922cb9435ad3a116ebe917af6d7490b4e92e2934e6e4fd12def5f98b30` | 4,762,675 | **Paid ✓ 0.01 TAZ** |
 
+Edge cases, paid on 19 December 2026 between 16:28 and 16:36 UTC by `npm run testnet-cases`
+(each invoice with a fresh random order code; each spend waited for the previous change to
+confirm). Expected results are the ones `npm run verify` checks on chain:
+
+| # | Case | Order | Invoice | Paid | Transaction(s) | Expected |
+|---|---|---|---|---|---|---|
+| 3 | Underpaid, then topped up | `ZI-ADUJ-BAYH` | 0.02 | 0.01 + 0.01 | `5738c7eb22e7e20aa287711f92bff8544a1122c3ee605e3e4716cc6b0287427d`, `cf83bdf8b129aaf0c620e5e50de275f966964f0d6ef1a1cab38a0568c60fa395` | **paid** (two payments add up) |
+| 4 | Underpaid | `ZI-RJVS-Z3B8` | 0.02 | 0.005 | `46d20f3e11ae62d44110a0a580a113e7fe0908d3390127e7dbe3aaf7d59a9235` | **underpaid** |
+| 5 | Overpaid | `ZI-9FWW-GCUM` | 0.01 | 0.015 | `2149f723e49ca121a96592a26fab15f0c85e352a305019bb84a34fb9bc6400f7` | **paid** |
+| 6 | No memo | — | — | 0.005 | `8d8db7a29ca8fab9983371bd9d1fa4d5ad03e09905b5f1c2fab20868cbbfc567` | received, **pays no invoice** |
+
 The ZIP-321 URI that was paid (from the page's **Copy payment request**):
 
 ```
@@ -100,8 +111,8 @@ payments: underpaid, top-up, edited link, another order's code, no memo
 | The QR code holds exactly the payment request | headless-browser check that decodes the QR (described in README section 6) |
 | Unified Addresses are decoded under ZIP 316, Orchard required | `test/zip316.test.js`: all 60 vectors of zcash-test-vectors, one refusal per rule |
 | Transparent and Sapling-only addresses are refused | `test/zip321.test.js` "rejects transparent addresses", "rejects Sapling-only addresses" |
-| Underpaid, split and overpaid payments are judged correctly | `test/checker.test.js`, `test/demo.test.js` |
-| A payment with another code or no memo never pays an order | `test/checker.test.js` "a payment for another order…", `test/demo.test.js` |
+| Underpaid, split and overpaid payments are judged correctly | testnet cases 3–5 above, `test/checker.test.js`, `test/demo.test.js` |
+| A payment with another code or no memo never pays an order | testnet case 6 above, `test/checker.test.js` "a payment for another order…", `test/demo.test.js` |
 | Bad settings stop the checker (no NaN confirmations) | `test/config.test.js` "the checker stops with exit code 1 on a bad number" |
 | The viewing key is never on the command line, in logs or in errors | `test/config.test.js` "--ufvk is refused…", "a failing zcash-devtool never puts the key in the error" |
 | The sales log stays in the browser; CSV cells cannot run as formulas | `web/app.js` (no network call), `test/zip321.test.js` "csvCell…" |
@@ -110,5 +121,5 @@ payments: underpaid, top-up, edited link, another order's code, no memo
 ## 4. What is not proven here
 - Mainnet: never tested.
 - That other wallets keep the memo when they pay a ZIP-321 URI: only zcash-devtool was used.
-- More real payment cases (underpaid, top-up, no memo) were tested in code and in the demo,
-  not yet on testnet.
+- The block heights and the on-chain verdicts of cases 3–6 are confirmed by `npm run verify`
+  (section 2); its output is added below once it has been run.
