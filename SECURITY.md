@@ -35,8 +35,7 @@ that implements it. Testnet only so far.
 ## Out of scope
 - A compromised seller computer: whoever controls it can read the viewing key and the wallet.
 - A compromised browser extension on the seller's or the buyer's side: it can rewrite the
-  page and the QR code. (A separate check of the QR against the seller's record, as in tools
-  like ZecGuard, would help; not built.)
+  page and the QR code. (A separate check of the QR against the seller's record would help; not built.)
 - Mainnet operation and production-grade wallet software: zcash-devtool is a developer tool.
 
 ## Reporting

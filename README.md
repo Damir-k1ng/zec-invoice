@@ -18,7 +18,7 @@ Needs [Node.js](https://nodejs.org) 22.13+ and nothing else (no npm dependencies
 
 ```sh
 git clone https://github.com/Damir-k1ng/zec-invoice && cd zec-invoice
-npm test        # 75 tests
+npm test        # 76 tests
 npm run demo    # open http://localhost:8787, create an invoice, watch it turn Paid (simulated),
                 # then press the "try to cheat" buttons
 ```
@@ -139,7 +139,7 @@ and the invoice page switched to **Paid ✓ 0.01 TAZ · 32 confirmations** (scre
 ```sh
 git clone https://github.com/Damir-k1ng/zec-invoice
 cd zec-invoice
-npm test          # 75 tests, no install step
+npm test          # 76 tests, no install step
 ```
 
 The page is static HTML, CSS and JavaScript with no build step and no external requests:
@@ -262,7 +262,7 @@ Shop address used in the real run (testnet):
 ```sh
 npm test
 ```
-75 tests with Node's built-in test runner, no dependencies. GitHub Actions runs them on
+76 tests with Node's built-in test runner, no dependencies. GitHub Actions runs them on
 Node 22 and 24 for every push (badge at the top).
 
 - **Demo scenarios and host check** (`test/demo.test.js`, 8 tests): pay, underpay, top-up,
@@ -270,10 +270,10 @@ Node 22 and 24 for every push (badge at the top).
   switching scenario restarts the clock; unknown scenarios are refused by the server; the
   checker refuses requests for any host name other than `127.0.0.1` / `localhost` (DNS
   rebinding).
-- **Evidence check** (`test/verify.test.js`, 6 tests): claims hold, fail on a wrong status,
+- **Evidence check** (`test/verify.test.js`, 7 tests): claims hold, fail on a wrong status,
   amount or missing txid; unmatched payments; malformed claims fail; the committed
-  `proof/evidence.json` is well-formed and holds no keys; `verify` without a key exits 2.
-
+  `proof/evidence.json` is well-formed and holds no keys; `verify` without a key exits 2;
+  `npm run testnet-cases --dry-run` plans the four edge cases and sends nothing.
 - **Unified Address decoding** (`test/zip316.test.js`, 10 tests): BLAKE2b digests (checked
   against Python's `hashlib.blake2b`, with and without personalization); the F4Jumble
   vectors and **all 60 Unified Address vectors** from
