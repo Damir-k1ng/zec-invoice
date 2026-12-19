@@ -230,7 +230,8 @@
 
   function copy(text, done) {
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(function () { toast(done); });
+      // If the browser refuses (no focus, permission), show the text instead of pretending.
+      navigator.clipboard.writeText(text).then(function () { toast(done); }, function () { window.prompt("Copy this:", text); });
     } else {
       window.prompt("Copy this:", text);
     }
