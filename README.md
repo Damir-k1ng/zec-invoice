@@ -50,7 +50,10 @@ For the tests you need [Node.js](https://nodejs.org) 22.13 or newer. There are n
 dependencies to install.
 
 ## 5. Running
-- Online: _GitHub Pages link will be here_.
+- Online: **<https://damir-k1ng.github.io/zec-invoice/>** (invoice page, QR code and
+  links work there; the payment check needs the checker below, which runs next to the
+  seller's wallet so the viewing key never leaves the seller's computer).
+  `npm run pages` publishes `web/` to the `gh-pages` branch.
 - Locally: `python3 -m http.server 8000 --directory web`, then open <http://localhost:8000>.
 
 Paste a shielded Unified Address (`utest1…` on testnet), enter an amount and press
@@ -99,7 +102,7 @@ _To be completed._
 
 ## 9. Demo
 - Video: _link_
-- App: _GitHub Pages link_
+- App: <https://damir-k1ng.github.io/zec-invoice/>
 
 ## 10. Existing work and AI assistance
 Before the event: nothing. Everything in this repository was written during
