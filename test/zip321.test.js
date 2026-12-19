@@ -34,6 +34,17 @@ test("accepts a testnet Unified Address", () => {
   assert.equal(r.address, TEST_UA);
 });
 
+// A real testnet Unified Address made by zcash-devtool (Orchard + Sapling + transparent receivers).
+const REAL_UA = "utest1v3d2wvchq0ca6g5d4uwwumdu79r7zw3xqtfmxpke5dr5dp9v8hp0mqy392uvgwnwjdjj0ngh5yaya2j6nry6rdnnud4lptul2drcer7jurlazs7xdfp5dmw32c7k3pmk82zkawpz0sl493nledeh7kp95aawr53nqvqfmfugpsp37lp393m0a7y0jtgwseglwk4aq8v33rpd6zgnqvy";
+
+test("accepts a real testnet Unified Address from zcash-devtool", () => {
+  const r = Z.checkAddress(REAL_UA);
+  assert.equal(r.ok, true);
+  assert.equal(r.network, "testnet");
+  // 3 receivers (Orchard 43 + Sapling 43 + P2PKH 20 bytes, each with a 2-byte header) + 16 padding bytes
+  assert.equal(Math.floor((Z.decodeBech32m(REAL_UA).data.length * 5) / 8), 128);
+});
+
 test("accepts a mainnet Unified Address and labels it mainnet", () => {
   const r = Z.checkAddress(MAIN_UA);
   assert.equal(r.ok, true);

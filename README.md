@@ -48,7 +48,7 @@ never send to a server.
 ```
 npm test
 ```
-18 unit tests cover address checks (transparent and Sapling-only addresses are
+19 unit tests cover address checks (transparent and Sapling-only addresses are
 refused, typos are caught by the Bech32m checksum), amount parsing without floating
 point, base64url memos (checked against the ZIP-321 example), order codes, ZIP-321
 URIs and shared invoice links.
