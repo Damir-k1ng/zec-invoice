@@ -56,8 +56,12 @@
       <p class="desc" id="inv-desc"></p>
 
       <div class="qr" id="qr" role="img" aria-label="QR code of the payment request"></div>
-      <p class="scan">Scan with any Zcash wallet, or open it on this device:</p>
-      <a class="primary button" id="open-wallet" href="#">Open in wallet</a>
+      <p class="scan">Scan with any Zcash wallet, or pay from this device:</p>
+      <div class="pay-buttons">
+        <a class="primary button" id="open-wallet" href="#">Open in wallet</a>
+        <button type="button" class="secondary" id="copy-uri">Copy payment request</button>
+      </div>
+      <p class="hint-small">The payment request (<code>zcash:…</code>) holds the address, the amount and the order code. Paste it into a wallet's "pay" screen, or into <code>zcash-devtool wallet pay --payment-uri</code>.</p>
 
       <div class="status waiting" id="status">
         <span class="dot"></span>
@@ -72,7 +76,6 @@
         <p class="mono" id="inv-memo"></p>
         <p class="label">Payment request (ZIP-321)</p>
         <p class="mono break" id="inv-uri"></p>
-        <button type="button" class="secondary" id="copy-uri">Copy payment request</button>
       </details>
 
       <div class="actions" id="seller-actions">
