@@ -63,3 +63,20 @@ test("verify without a viewing key stops with exit code 2", async () => {
   });
   assert.equal(code, 2);
 });
+
+test("testnet-cases --dry-run plans four cases and sends nothing", async () => {
+  const out = await new Promise((resolve, reject) => {
+    const p = spawn(process.execPath, [join(__dirname, "..", "scripts", "testnet-cases.js"), "--dry-run"], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ZCASH_DEVTOOL: "/nonexistent/zcash-devtool" } });
+    let s = "";
+    p.stdout.on("data", (d) => (s += d));
+    p.stderr.on("data", (d) => (s += d));
+    p.on("exit", (code) => (code === 0 ? resolve(s) : reject(new Error("exit " + code + ": " + s))));
+  });
+  assert.match(out, /DRY RUN: nothing is sent/);
+  for (const c of ["Case topup", "Case underpay", "Case overpay", "Case no-memo"]) assert.match(out, new RegExp(c));
+  const plan = JSON.parse(out.slice(out.indexOf("{\n")));
+  assert.deepEqual(plan.orders.map((o) => o.expect), ["paid", "underpaid", "paid"]);
+  assert.equal(plan.unmatched.length, 1);
+  // The plan's claims are well-formed for npm run verify.
+  for (const r of checkEvidence(plan, [], 3)) assert.doesNotMatch(r.detail, /malformed/);
+});

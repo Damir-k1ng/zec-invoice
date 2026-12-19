@@ -12,6 +12,7 @@
     "start": "node server/server.js",
     "demo": "node server/server.js --demo",
     "verify": "node server/verify.js",
+    "testnet-cases": "node scripts/testnet-cases.js",
     "pages": "git push origin $(git subtree split --prefix web HEAD):refs/heads/gh-pages --force"
   }
 }
