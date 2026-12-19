@@ -10,6 +10,7 @@
   "scripts": {
     "test": "node --test",
     "start": "node server/server.js",
-    "demo": "node server/server.js --demo"
+    "demo": "node server/server.js --demo",
+    "pages": "git push origin $(git subtree split --prefix web HEAD):refs/heads/gh-pages --force"
   }
 }
