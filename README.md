@@ -29,8 +29,8 @@ npm run demo    # open http://localhost:8787, create an invoice, watch it turn P
 
 - **Live app (no install):** <https://damir-k1ng.github.io/zec-invoice/>
 - **Demo video:** TODO: вставить ссылку перед сдачей
-- **Real testnet payment:** tx [`884162922cb9…f98b30`](#real-testnet-run) in block 4,762,675,
-  found by the checker with the viewing key only
+- **Real testnet payments:** 6 payments to the demo shop (paid, top-up, underpaid, overpaid,
+  no memo), all re-checked on chain by `npm run verify`: **all claims hold** ([PROOF.md](PROOF.md))
 
 <p align="center">
   <img src="docs/real-payment-paid.png" width="360" alt="A real testnet invoice marked Paid with 32 confirmations">

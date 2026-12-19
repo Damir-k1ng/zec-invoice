@@ -17,14 +17,14 @@ birthday height 4,762,460. Wallet tool: zcash-devtool `main` at
 
 Edge cases, paid on 19 December 2026 between 16:28 and 16:36 UTC by `npm run testnet-cases`
 (each invoice with a fresh random order code; each spend waited for the previous change to
-confirm). Expected results are the ones `npm run verify` checks on chain:
+confirm). `npm run verify` confirmed every result on chain (output in section 2):
 
-| # | Case | Order | Invoice | Paid | Transaction(s) | Expected |
+| # | Case | Order | Invoice | Paid | Transaction(s) | Verified result |
 |---|---|---|---|---|---|---|
-| 3 | Underpaid, then topped up | `ZI-ADUJ-BAYH` | 0.02 | 0.01 + 0.01 | `5738c7eb22e7e20aa287711f92bff8544a1122c3ee605e3e4716cc6b0287427d`, `cf83bdf8b129aaf0c620e5e50de275f966964f0d6ef1a1cab38a0568c60fa395` | **paid** (two payments add up) |
-| 4 | Underpaid | `ZI-RJVS-Z3B8` | 0.02 | 0.005 | `46d20f3e11ae62d44110a0a580a113e7fe0908d3390127e7dbe3aaf7d59a9235` | **underpaid** |
-| 5 | Overpaid | `ZI-9FWW-GCUM` | 0.01 | 0.015 | `2149f723e49ca121a96592a26fab15f0c85e352a305019bb84a34fb9bc6400f7` | **paid** |
-| 6 | No memo | — | — | 0.005 | `8d8db7a29ca8fab9983371bd9d1fa4d5ad03e09905b5f1c2fab20868cbbfc567` | received, **pays no invoice** |
+| 3 | Underpaid, then topped up | `ZI-ADUJ-BAYH` | 0.02 | 0.01 + 0.01 (completed in block 4,762,980) | `5738c7eb22e7e20aa287711f92bff8544a1122c3ee605e3e4716cc6b0287427d`, `cf83bdf8b129aaf0c620e5e50de275f966964f0d6ef1a1cab38a0568c60fa395` | **paid** (two payments add up) |
+| 4 | Underpaid | `ZI-RJVS-Z3B8` | 0.02 | 0.005 (block 4,762,985) | `46d20f3e11ae62d44110a0a580a113e7fe0908d3390127e7dbe3aaf7d59a9235` | **underpaid** |
+| 5 | Overpaid | `ZI-9FWW-GCUM` | 0.01 | 0.015 (block 4,762,989) | `2149f723e49ca121a96592a26fab15f0c85e352a305019bb84a34fb9bc6400f7` | **paid** |
+| 6 | No memo | — | — | 0.005 (block 4,762,994) | `8d8db7a29ca8fab9983371bd9d1fa4d5ad03e09905b5f1c2fab20868cbbfc567` | received, **pays no invoice** |
 
 The ZIP-321 URI that was paid (from the page's **Copy payment request**):
 
@@ -92,6 +92,27 @@ not, 2 if it could not check. The shop's testnet viewing key is not committed to
 repository; the author gives it on request. It can see this demo shop's history and cannot
 spend.
 
+**Run on 19 December 2026 on the author's MacBook (fresh wallet, synced from block 4,762,460):**
+
+```
+Evidence: /Users/macbook/zec-invoice/proof/evidence.json
+Fresh watch-only wallet in /var/folders/…/zec-invoice-verify-MSXy8X, synced from block 4762460…
+Synced to block 4763005: 6 incoming payment(s).
+
+OK   ZI-5WPV-5YUU for 0.01 is paid
+     chain says paid, received 0.01, block 4762675, 331 conf.
+OK   ZI-ADUJ-BAYH for 0.02 is paid
+     chain says paid, received 0.02, block 4762980, 26 conf.
+OK   ZI-RJVS-Z3B8 for 0.02 is underpaid
+     chain says underpaid, received 0.005, block 4762985, 21 conf.
+OK   ZI-9FWW-GCUM for 0.01 is paid
+     chain says paid, received 0.015, block 4762989, 17 conf.
+OK   tx 8d8db7a29ca8… arrived without an order code and paid no invoice
+     chain says 0.005 received, order code none, block 4762994
+
+All claims hold.
+```
+
 ### B. Without any key
 Look up the two txids on any Zcash testnet block explorer: both transactions exist in the
 blocks above. Because they are shielded, an explorer shows neither amounts nor memos; only a
@@ -106,7 +127,7 @@ payments: underpaid, top-up, edited link, another order's code, no memo
 
 | Claim (README) | Proven by |
 |---|---|
-| A real shielded payment was found by memo with the viewing key only | tx `884162922cb9…` above, checker log, screenshot, `npm run verify` |
+| Real shielded payments are found by memo with the viewing key only | 6 payments above, checker log, screenshot, `npm run verify`: all claims hold |
 | Payments reach the shop through the NU8 Ironwood pool | buyer wallet proposal above (`Pool: Ironwood`) |
 | The QR code holds exactly the payment request | headless-browser check that decodes the QR (described in README section 6) |
 | Unified Addresses are decoded under ZIP 316, Orchard required | `test/zip316.test.js`: all 60 vectors of zcash-test-vectors, one refusal per rule |
@@ -121,5 +142,4 @@ payments: underpaid, top-up, edited link, another order's code, no memo
 ## 4. What is not proven here
 - Mainnet: never tested.
 - That other wallets keep the memo when they pay a ZIP-321 URI: only zcash-devtool was used.
-- The block heights and the on-chain verdicts of cases 3–6 are confirmed by `npm run verify`
-  (section 2); its output is added below once it has been run.
+- Wallets other than zcash-devtool were not used for the edge cases.
