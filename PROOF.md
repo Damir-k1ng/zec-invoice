@@ -117,6 +117,20 @@ OK   tx 8d8db7a29ca8… arrived without an order code and paid no invoice
 All claims hold.
 ```
 
+**Second run, the judge's path** (no key set, the published key from the evidence file, a new
+temporary wallet):
+
+```
+Using the demo shop's published testnet viewing key (can see, cannot spend).
+Synced to block 4763024: 6 incoming payment(s).
+OK   ZI-5WPV-5YUU for 0.01 is paid           (block 4762675, 350 conf.)
+OK   ZI-ADUJ-BAYH for 0.02 is paid           (block 4762980, 45 conf.)
+OK   ZI-RJVS-Z3B8 for 0.02 is underpaid      (block 4762985, 40 conf.)
+OK   ZI-9FWW-GCUM for 0.01 is paid           (block 4762989, 36 conf.)
+OK   tx 8d8db7a29ca8… arrived without an order code and paid no invoice (block 4762994)
+All claims hold.
+```
+
 ### B. Without any key
 Look up the two txids on any Zcash testnet block explorer: both transactions exist in the
 blocks above. Because they are shielded, an explorer shows neither amounts nor memos; only a
