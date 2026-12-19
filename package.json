@@ -1,0 +1,13 @@
+{
+  "name": "zec-invoice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Private Zcash invoices with a QR code and automatic payment matching by memo",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

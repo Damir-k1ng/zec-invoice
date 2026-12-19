@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZEC Invoice: private Zcash payments by QR code</title>
+  <meta name="description" content="Create a private Zcash invoice with a QR code. The payment is matched to the order by an encrypted memo.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="banner" id="network-banner">Testnet demo: TAZ coins have no value. Never send real ZEC to a testnet address.</div>
+
+  <main>
+    <header>
+      <h1><span class="logo">ⓩ</span> ZEC Invoice</h1>
+      <p class="tagline">Get paid in Zcash by QR code. The payment stays private, and it finds its order by itself.</p>
+    </header>
+
+    <!-- Seller: create an invoice -->
+    <section id="create" class="card">
+      <h2>New invoice</h2>
+      <form id="invoice-form" novalidate>
+        <label for="address">Your shielded address</label>
+        <textarea id="address" rows="3" spellcheck="false" autocomplete="off" placeholder="utest1… (Unified Address from your wallet)"></textarea>
+        <p class="field-error" id="address-error" role="alert"></p>
+
+        <div class="row">
+          <div>
+            <label for="amount">Amount</label>
+            <div class="amount-wrap">
+              <input id="amount" inputmode="decimal" autocomplete="off" placeholder="0.1">
+              <span class="unit" id="unit">TAZ</span>
+            </div>
+            <p class="field-error" id="amount-error" role="alert"></p>
+          </div>
+          <div>
+            <label for="description">What is it for? <span class="hint">(optional)</span></label>
+            <input id="description" maxlength="80" autocomplete="off" placeholder="T-shirt, size M">
+          </div>
+        </div>
+
+        <button type="submit" class="primary">Create invoice</button>
+        <p class="note">The description is shown only in the payer's wallet. On chain, the encrypted memo holds just a random order code.</p>
+      </form>
+    </section>
+
+    <!-- The invoice itself (seller and customer see the same thing) -->
+    <section id="invoice" class="card hidden" aria-live="polite">
+      <div class="invoice-head">
+        <div>
+          <p class="label">Order</p>
+          <p class="order" id="inv-order"></p>
+        </div>
+        <div class="amount-big"><span id="inv-amount"></span> <span id="inv-unit">TAZ</span></div>
+      </div>
+      <p class="desc" id="inv-desc"></p>
+
+      <div class="qr" id="qr" role="img" aria-label="QR code of the payment request"></div>
+      <p class="scan">Scan with any Zcash wallet, or open it on this device:</p>
+      <a class="primary button" id="open-wallet" href="#">Open in wallet</a>
+
+      <div class="status waiting" id="status">
+        <span class="dot"></span>
+        <span id="status-text">Waiting for payment…</span>
+      </div>
+
+      <details>
+        <summary>Payment details</summary>
+        <p class="label">Pay to</p>
+        <p class="mono break" id="inv-address"></p>
+        <p class="label">Memo (must stay as is: it links the payment to the order)</p>
+        <p class="mono" id="inv-memo"></p>
+        <p class="label">Payment request (ZIP-321)</p>
+        <p class="mono break" id="inv-uri"></p>
+        <button type="button" class="secondary" id="copy-uri">Copy payment request</button>
+      </details>
+
+      <div class="actions" id="seller-actions">
+        <button type="button" class="secondary" id="copy-link">Copy link for the customer</button>
+        <button type="button" class="ghost" id="new-invoice">New invoice</button>
+      </div>
+      <p class="toast" id="toast" role="status"></p>
+    </section>
+
+    <footer>
+      <p>Open source · <a href="https://github.com/Damir-k1ng/zec-invoice">github.com/Damir-k1ng/zec-invoice</a> · Built at Zcash Build Weekend 2026</p>
+    </footer>
+  </main>
+
+  <script src="vendor/qrcode.js"></script>
+  <script src="zip321.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

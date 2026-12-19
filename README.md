@@ -18,21 +18,40 @@ Zcash payments without manual reconciliation:
    payment by its order code and marks the invoice as paid.
 
 ## 3. Zcash integration
-- Shielded (unified / Orchard / Sapling) addresses only; transparent `t…`
-  addresses are rejected.
-- ZIP-321 payment URIs with `amount` and base64url `memo`.
+- Shielded Unified Addresses only (`u1…` / `utest1…`). Transparent `t…` addresses
+  are rejected (the payment would be public), and so are Sapling-only `zs…`
+  addresses, because NU8 forbids a net deposit into the Sapling pool.
+- ZIP-321 payment URIs with `amount`, base64url `memo` and `message`
+  (`web/zip321.js`).
 - Payment detection with a viewing key via `zcash-devtool` (watch-only — no
   spending key is ever used by the project).
 - Real testnet transactions: _txids will be listed here_.
 
 ## 4. Installation
-_To be completed._
+The invoice page needs nothing: it is static HTML and JavaScript with no build step
+and no external requests (the QR library is vendored in `web/vendor/`).
+
+For the tests you need [Node.js](https://nodejs.org) 22.13 or newer. There are no
+dependencies to install.
 
 ## 5. Running
-_To be completed._
+- Online: _GitHub Pages link will be here_.
+- Locally: `python3 -m http.server 8000 --directory web`, then open <http://localhost:8000>.
+
+Paste a shielded Unified Address (`utest1…` on testnet), enter an amount and press
+**Create invoice**. The page shows a QR code with a ZIP-321 payment request.
+**Copy link for the customer** gives a link that opens the same invoice on the
+customer's phone; the invoice data travels in the URL fragment (`#…`), which browsers
+never send to a server.
 
 ## 6. Testing
-_To be completed._
+```
+npm test
+```
+18 unit tests cover address checks (transparent and Sapling-only addresses are
+refused, typos are caught by the Bech32m checksum), amount parsing without floating
+point, base64url memos (checked against the ZIP-321 example), order codes, ZIP-321
+URIs and shared invoice links.
 
 ## 7. Privacy and security
 - No spending keys in the project, only a viewing key.
