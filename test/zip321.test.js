@@ -4,27 +4,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const Z = require("../web/zip321.js");
 
-// --- helpers: build syntactically valid Bech32m strings for the tests ---
-const CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-function polymod(values) {
-  const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
-  let chk = 1;
-  for (const v of values) {
-    const top = chk >>> 25;
-    chk = (((chk & 0x1ffffff) << 5) ^ v) >>> 0;
-    for (let j = 0; j < 5; j++) if ((top >>> j) & 1) chk = (chk ^ GEN[j]) >>> 0;
-  }
-  return chk;
-}
-function bech32mEncode(hrp, data) {
-  const exp = [...hrp].map((c) => c.charCodeAt(0) >> 5).concat([0], [...hrp].map((c) => c.charCodeAt(0) & 31));
-  const mod = polymod(exp.concat(data, [0, 0, 0, 0, 0, 0])) ^ 0x2bc830a3;
-  const checksum = [0, 1, 2, 3, 4, 5].map((i) => (mod >>> (5 * (5 - i))) & 31);
-  return hrp + "1" + data.concat(checksum).map((d) => CHARSET[d]).join("");
-}
-const data = Array.from({ length: 170 }, (_, i) => (i * 7 + 3) % 32);
-const TEST_UA = bech32mEncode("utest", data);
-const MAIN_UA = bech32mEncode("u", data);
+// --- real addresses: zcash-devtool on testnet, and a mainnet ZIP 316 test vector with Orchard ---
+// (Before Unified Addresses were decoded under ZIP 316, these tests used random Bech32m strings;
+// the stricter check now refuses those, as it should.)
+const TEST_UA = "utest1j8rm2x2dyaddncrk8fyyzkjkmz4mv5es56zs64qfgztqt8jnsdxawc339j056dtr48jvxf6v5z2sx7rze0rt9ldpa62syjxmmr0a9hv7tr6sxtl5ldfrx0pglagh7vn56jn8uejcvjqv9ztnrjkjws0mq67wp9mr6kqkhlyshajslq7eavtgkqaqkzzdkyyjjrjhz5j385k65cvx329";
+const MAIN_UA = require("./vectors/zip316.json").unified_address.find((v) => v.orchard_raw_addr).unified_addr;
 
 // --- addresses ---
 test("accepts a testnet Unified Address", () => {
