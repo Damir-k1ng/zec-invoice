@@ -25,7 +25,22 @@ Zcash payments without manual reconciliation:
   (`web/zip321.js`).
 - Payment detection with a viewing key via `zcash-devtool` (watch-only — no
   spending key is ever used by the project).
-- Real testnet transactions: _txids will be listed here_.
+- Real testnet run on 19 December 2026 (NU8 is active on testnet since block 4,726,000):
+
+  | Step | Transaction | Block |
+  |---|---|---|
+  | Buyer wallet funded by the faucet (0.125 TAZ) | `c6e575d612b8ed26139cf9fdbb97c536d46c6cf6fcc5ae1895f971f38796aa85` | 4,762,5xx |
+  | Buyer pays invoice `ZI-5WPV-5YUU` (0.01 TAZ, memo `ZEC Invoice ZI-5WPV-5YUU`, Ironwood pool) with `zcash-devtool wallet pay --payment-uri` and the exact ZIP-321 URI from the page | `884162922cb9435ad3a116ebe917af6d7490b4e92e2934e6e4fd12def5f98b30` | 4,762,675 |
+
+  The checker, holding only the shop's viewing key, found the payment, read the order
+  code from the memo, and the page switched to **Paid ✓ 0.01 TAZ · 32 confirmations**.
+
+### What we learned on the way
+- **NU8 needs a current wallet.** A `zcash-devtool` built before NU8 still syncs, but its
+  transactions are rejected ("incorrect consensus branch id"). Build it from `main`.
+- **Memos are not in compact blocks.** A plain `sync` sees the note and its value, but
+  not the memo. The checker runs `zcash-devtool wallet enhance` after each sync to fetch
+  the full transactions, so the order code becomes readable.
 
 ## 4. Installation
 The invoice page needs nothing: it is static HTML and JavaScript with no build step
