@@ -141,3 +141,18 @@ summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 
 footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 24px; }
 footer a { color: inherit; }
+
+.sales-head { display: flex; justify-content: space-between; align-items: center; }
+.sales-head h2 { margin: 0; }
+.small { padding: 6px 10px; font-size: 13px; }
+table.sales { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+table.sales th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+table.sales td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+table.sales td:first-child a { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
+table.sales .paid { color: var(--ok); font-weight: 600; }
+table.sales .muted { color: var(--muted); }
+table.sales td:first-child, table.sales td:nth-child(2) { white-space: nowrap; }
+@media (max-width: 480px) {
+  table.sales { font-size: 12px; }
+  table.sales th, table.sales td { padding: 6px 3px; }
+}

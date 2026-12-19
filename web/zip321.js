@@ -480,7 +480,52 @@
     return inv;
   }
 
+  // ------------------------------------------------------------- Sales log
+  // The seller's list of invoices, kept only in this browser (localStorage). Pure helpers: the
+  // page passes in what it read and stores what they return.
+  var SALE_STATUSES = { waiting: 0, underpaid: 1, mined: 2, paid: 3 };
+
+  function isSale(e) {
+    return !!e && isOrderCode(e.order) && checkAddress(e.address).ok && parseAmount(e.amount).ok &&
+      SALE_STATUSES.hasOwnProperty(e.status) && typeof e.createdAt === "number" &&
+      (e.demo === undefined || typeof e.demo === "boolean");
+  }
+
+  // Reads stored JSON; anything broken or tampered with is dropped instead of breaking the page.
+  function parseSales(json) {
+    var list;
+    try { list = JSON.parse(json || "[]"); } catch (e) { return []; }
+    return Array.isArray(list) ? list.filter(isSale) : [];
+  }
+
+  // Adds or updates one invoice, newest first, at most `max` entries. A status never goes back
+  // (a late "mined" reply cannot undo "paid").
+  function updateSales(list, entry, max) {
+    max = max || 200;
+    var old = null;
+    var rest = (list || []).filter(function (e) {
+      if (e.order === entry.order) { old = e; return false; }
+      return true;
+    });
+    var merged = {
+      order: entry.order,
+      address: entry.address || (old && old.address),
+      amount: entry.amount || (old && old.amount),
+      status: entry.status,
+      createdAt: old ? old.createdAt : entry.createdAt,
+      paidAt: (old && old.paidAt) || (entry.status === "paid" ? entry.paidAt : undefined),
+      demo: entry.demo !== undefined ? entry.demo : old ? old.demo : undefined
+    };
+    if (old && SALE_STATUSES[old.status] > SALE_STATUSES[entry.status]) merged.status = old.status;
+    if (merged.paidAt === undefined) delete merged.paidAt;
+    if (merged.demo === undefined) delete merged.demo;
+    if (!isSale(merged)) return list || [];
+    return [merged].concat(rest).slice(0, max);
+  }
+
   return {
+    parseSales: parseSales,
+    updateSales: updateSales,
     decodeBech32m: decodeBech32m,
     blake2b: blake2b,
     f4jumble: f4jumble,

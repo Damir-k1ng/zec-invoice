@@ -148,3 +148,59 @@ test("a tampered or broken link is not shown as an invoice", () => {
   assert.equal(Z.decodeInvoice("#to=" + TEST_UA + "&amt=-1&order=ZI-7F3K-9QXA"), null);
   assert.equal(Z.decodeInvoice("#to=%E0%A4%A&amt=1"), null);
 });
+
+// --- the seller's sales log (localStorage only) ---
+test("sales log: a new invoice goes first, a status update keeps its creation time", () => {
+  let list = Z.updateSales([], { order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "waiting", createdAt: 1000 });
+  list = Z.updateSales(list, { order: "ZI-2222-3333", address: TEST_UA, amount: "0.5", status: "waiting", createdAt: 2000 });
+  assert.deepEqual(list.map((e) => e.order), ["ZI-2222-3333", "ZI-7F3K-9QXA"]);
+  list = Z.updateSales(list, { order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "paid", createdAt: 9999, paidAt: 5000 });
+  assert.equal(list[0].order, "ZI-7F3K-9QXA");
+  assert.equal(list[0].status, "paid");
+  assert.equal(list[0].createdAt, 1000);
+  assert.equal(list[0].paidAt, 5000);
+  assert.equal(list.length, 2);
+});
+
+test("sales log: a status never goes back, and paid time is kept", () => {
+  let list = Z.updateSales([], { order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "paid", createdAt: 1, paidAt: 5 });
+  list = Z.updateSales(list, { order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "mined", createdAt: 2, paidAt: 9 });
+  assert.equal(list[0].status, "paid");
+  assert.equal(list[0].paidAt, 5);
+});
+
+test("sales log: demo entries are marked, and the list is capped", () => {
+  let list = Z.updateSales([], { order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "paid", createdAt: 1, paidAt: 2, demo: true });
+  assert.equal(list[0].demo, true);
+  // 205 distinct valid order codes: i written in base 31 with the order-code alphabet.
+  const ALPHA = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+  const code = (i) => {
+    let d = "";
+    for (let k = 0; k < 8; k++) { d = ALPHA[i % 31] + d; i = Math.floor(i / 31); }
+    return "ZI-" + d.slice(0, 4) + "-" + d.slice(4);
+  };
+  list = [];
+  for (let i = 0; i < 205; i++) {
+    assert.ok(Z.isOrderCode(code(i)));
+    list = Z.updateSales(list, { order: code(i), address: TEST_UA, amount: "1", status: "waiting", createdAt: i });
+  }
+  assert.equal(list.length, 200);
+  assert.equal(list[0].order, code(204)); // newest first
+  assert.ok(!list.some((e) => e.order === code(0))); // oldest dropped
+});
+
+test("sales log: broken or tampered storage is ignored, bad entries are not stored", () => {
+  assert.deepEqual(Z.parseSales("not json"), []);
+  assert.deepEqual(Z.parseSales('{"a":1}'), []);
+  assert.deepEqual(Z.parseSales(null), []);
+  const stored = JSON.stringify([
+    { order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "paid", createdAt: 1 },
+    { order: "<img src=x onerror=alert(1)>", address: TEST_UA, amount: "0.01", status: "paid", createdAt: 1 },
+    { order: "ZI-7F3K-9QXB", address: "tmBsTi2xWTjUdEXnuTceL7fecEQKeWaPDJd", amount: "0.01", status: "paid", createdAt: 1 },
+    { order: "ZI-7F3K-9QXC", address: TEST_UA, amount: "-1", status: "paid", createdAt: 1 },
+    { order: "ZI-7F3K-9QXD", address: TEST_UA, amount: "1", status: "stolen", createdAt: 1 },
+  ]);
+  assert.deepEqual(Z.parseSales(stored).map((e) => e.order), ["ZI-7F3K-9QXA"]);
+  const before = [{ order: "ZI-7F3K-9QXA", address: TEST_UA, amount: "0.01", status: "waiting", createdAt: 1 }];
+  assert.deepEqual(Z.updateSales(before, { order: "bad", address: TEST_UA, amount: "1", status: "paid", createdAt: 2 }), before);
+});
