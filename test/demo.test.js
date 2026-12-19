@@ -88,3 +88,25 @@ test("demo server: scenario parameter accepted, unknown scenario refused", async
   assert.equal((await fetch(base + "&scenario=steal")).status, 400);
   assert.equal((await (await fetch(base)).json()).scenario, "pay");
 });
+
+test("checker answers only requests addressed to 127.0.0.1 or localhost (DNS rebinding)", async (t) => {
+  const http = require("node:http");
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const proc = spawn(process.execPath, [join(__dirname, "..", "server", "server.js"), "--demo", "--port", String(port)], { stdio: "pipe" });
+  t.after(() => proc.kill());
+  await new Promise((resolve, reject) => {
+    proc.stdout.on("data", (d) => String(d).includes("http://") && resolve());
+    proc.on("exit", () => reject(new Error("server exited")));
+  });
+  // host === null: send no Host header at all (Node would otherwise add the right one itself).
+  const get = (host) => new Promise((resolve, reject) => {
+    const opts = { host: "127.0.0.1", port, path: "/api/health", setHost: host !== null, headers: host ? { Host: host } : {} };
+    http.get(opts, (r) => { r.resume(); resolve(r.statusCode); }).on("error", reject);
+  });
+  assert.equal(await get(`127.0.0.1:${port}`), 200);
+  assert.equal(await get(`localhost:${port}`), 200);
+  assert.equal(await get(`evil.example:${port}`), 421);
+  assert.equal(await get("127.0.0.1"), 421);
+  // No Host header at all: Node itself refuses an HTTP/1.1 request like that (400).
+  assert.ok([400, 421].includes(await get(null)));
+});

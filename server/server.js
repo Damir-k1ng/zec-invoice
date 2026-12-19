@@ -85,6 +85,10 @@ function send(res, code, body, type = "application/json; charset=utf-8") {
 }
 
 const server = http.createServer(async (req, res) => {
+  // DNS rebinding guard: a web page whose domain is made to resolve to 127.0.0.1 would send
+  // its own host name here. Only answer requests addressed to this computer by name.
+  const host = String(req.headers.host || "").toLowerCase();
+  if (host !== `127.0.0.1:${PORT}` && host !== `localhost:${PORT}`) return send(res, 421, { error: "wrong host" });
   const url = new URL(req.url, "http://localhost");
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method not allowed" });
 

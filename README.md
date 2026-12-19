@@ -1,5 +1,8 @@
 # ZEC Invoice
 
+[![test](https://github.com/Damir-k1ng/zec-invoice/actions/workflows/test.yml/badge.svg)](https://github.com/Damir-k1ng/zec-invoice/actions/workflows/test.yml)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Damir-k1ng/zec-invoice)
+
 **Get paid in Zcash by QR code. The payment stays private, and it finds its order by itself.**
 
 A payment-link generator stops at the QR code. ZEC Invoice also closes the loop: every invoice
@@ -15,9 +18,14 @@ Needs [Node.js](https://nodejs.org) 22.13+ and nothing else (no npm dependencies
 
 ```sh
 git clone https://github.com/Damir-k1ng/zec-invoice && cd zec-invoice
-npm test        # 59 tests
-npm run demo    # open http://localhost:8787, create an invoice, watch it turn Paid (simulated)
+npm test        # 75 tests
+npm run demo    # open http://localhost:8787, create an invoice, watch it turn Paid (simulated),
+                # then press the "try to cheat" buttons
 ```
+
+- **Evidence:** [PROOF.md](PROOF.md) lists every real testnet payment and how to re-check it
+  yourself (`npm run verify` rebuilds a watch-only wallet and checks each claim on chain).
+- **Threat model:** [SECURITY.md](SECURITY.md).
 
 - **Live app (no install):** <https://damir-k1ng.github.io/zec-invoice/>
 - **Demo video:** TODO: вставить ссылку перед сдачей
@@ -131,17 +139,19 @@ and the invoice page switched to **Paid ✓ 0.01 TAZ · 32 confirmations** (scre
 ```sh
 git clone https://github.com/Damir-k1ng/zec-invoice
 cd zec-invoice
-npm test          # 59 tests, no install step
+npm test          # 75 tests, no install step
 ```
 
 The page is static HTML, CSS and JavaScript with no build step and no external requests:
 the QR library ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator),
 MIT) is vendored in `web/vendor/`.
 
-For real payments, build the wallet tool (about 20 minutes on a 2015 MacBook Pro):
+For real payments, build the wallet tool (about 20 minutes on a 2015 MacBook Pro). The real
+run in this README used commit `8bb13783` of zcash-devtool `main` (17 December 2026, NU8-aware);
+pin it for the same result:
 
 ```sh
-cargo install --git https://github.com/zcash/zcash-devtool --features qr zcash-devtool
+cargo install --git https://github.com/zcash/zcash-devtool --rev 8bb1378341765f2f0c88499a0b35581f24c905c1 --features qr zcash-devtool
 export ZCASH_DEVTOOL=$HOME/.cargo/bin/zcash-devtool
 ```
 
@@ -155,6 +165,21 @@ Open <http://localhost:8787>, paste any testnet Unified Address (for example the
 address at the end of this section), enter `0.01` and press **Create invoice**. A
 simulated payment appears after 15 s and is confirmed after about 35 s. Every status says
 *demo, simulated*.
+
+Then use the **Demo: try to cheat** panel under the status. Each button replays the invoice
+with another payment, and the verdict comes from the same matching code that judges real
+payments:
+
+| Button | What the simulated buyer does | Result |
+|---|---|---|
+| Pay in full | pays the amount with the invoice's memo | mined → **paid** |
+| Pay half | pays 50 % | **underpaid**, forever |
+| Pay half, then the rest | two payments with the same order code | underpaid → mined → **paid** |
+| Edit the amount in the link | changes the amount in their copy of the link to 10 % | **underpaid** |
+| Use another order's code | pays in full, memo of a different order | **waiting**: not counted |
+| Pay without a memo | pays in full, no memo | **waiting**: not counted |
+
+The panel lists what the wallet saw and whether each payment counted for this order.
 
 ### B. Real testnet payments
 1. **Two testnet wallets.** The quickest way is
@@ -218,6 +243,17 @@ travels in the URL fragment (`#…`), which browsers never send to a server.
 **Sales on this device:** invoices created on the seller's device are listed under the form
 (order code, amount, status, time). The list is kept only in that browser's `localStorage`,
 is never sent anywhere, and **Clear** deletes it. Demo payments are marked *(demo)*.
+**Export CSV** downloads it with the txids, for a spreadsheet or an accountant. Cells that a
+spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`) get a leading
+apostrophe.
+
+**Alerts:** when an invoice turns paid, the seller's page beeps and the tab title changes;
+**🔔 Alert me when paid** also turns on system notifications.
+
+**For an accountant:** give them the shop's viewing key and the CSV. With
+`npm run verify` (or the checker) they can confirm every sale on chain themselves, and they
+cannot spend anything. The key shows them the shop wallet's whole history, incoming and
+outgoing, so use a wallet that is only for the shop.
 
 Shop address used in the real run (testnet):
 `utest1j8rm2x2dyaddncrk8fyyzkjkmz4mv5es56zs64qfgztqt8jnsdxawc339j056dtr48jvxf6v5z2sx7rze0rt9ldpa62syjxmmr0a9hv7tr6sxtl5ldfrx0pglagh7vn56jn8uejcvjqv9ztnrjkjws0mq67wp9mr6kqkhlyshajslq7eavtgkqaqkzzdkyyjjrjhz5j385k65cvx329`
@@ -226,7 +262,17 @@ Shop address used in the real run (testnet):
 ```sh
 npm test
 ```
-59 tests with Node's built-in test runner, no dependencies:
+75 tests with Node's built-in test runner, no dependencies. GitHub Actions runs them on
+Node 22 and 24 for every push (badge at the top).
+
+- **Demo scenarios and host check** (`test/demo.test.js`, 8 tests): pay, underpay, top-up,
+  edited link, another order's code and no memo end in the statuses in the table above;
+  switching scenario restarts the clock; unknown scenarios are refused by the server; the
+  checker refuses requests for any host name other than `127.0.0.1` / `localhost` (DNS
+  rebinding).
+- **Evidence check** (`test/verify.test.js`, 6 tests): claims hold, fail on a wrong status,
+  amount or missing txid; unmatched payments; malformed claims fail; the committed
+  `proof/evidence.json` is well-formed and holds no keys; `verify` without a key exits 2.
 
 - **Unified Address decoding** (`test/zip316.test.js`, 10 tests): BLAKE2b digests (checked
   against Python's `hashlib.blake2b`, with and without personalization); the F4Jumble
@@ -243,13 +289,14 @@ npm test
   missing file, folder, both sources set); redaction of the key in a failing
   zcash-devtool's stderr and command line; the watch-only folder created 0700; the bounded
   demo memory (1,000 orders, oldest forgotten) and demo timing.
-- **Invoice logic** (`test/zip321.test.js`, 23 tests): a real testnet Unified Address
+- **Invoice logic** (`test/zip321.test.js`, 25 tests): a real testnet Unified Address
   from zcash-devtool; transparent and Sapling-only addresses refused; typos caught by the
   Bech32m checksum; amounts parsed into zatoshis without floating point; the base64url
   memo checked against the ZIP-321 example; 1,000 random order codes, all distinct and
   readable; ZIP-321 URIs built and parsed back, including UTF-8 memos; the 512-byte memo
   limit; shared invoice links, with tampered links refused; the sales log (newest first,
-  status never goes back, capped at 200, tampered storage ignored).
+  status never goes back, capped at 200, tampered storage ignored, txids kept) and the CSV
+  export with formula cells neutralised.
 - **Payment checker** (`test/checker.test.js`, 11 tests): ZIP 302 memo decoding; outputs
   grouped by transaction; `waiting` / `underpaid` / `mined` / `paid`, including split
   payments, overpayment, unmined payments and payments for other orders; reading a
@@ -282,8 +329,11 @@ copy button puts exactly that URI on the clipboard.
   transactions of the seller's new notes by txid, so **the server can tell which
   transactions belong to the seller** (not their amounts or memos, which stay encrypted).
   Use `--server host:port` with your own lightwalletd to avoid this.
-- **The viewing key reveals the whole history of incoming payments** (amounts, memos,
-  times), but cannot spend. Treat it as private: the checker accepts it only from
+- **The viewing key reveals the wallet's whole history**: every incoming payment (amounts,
+  memos, times) and, because a *full* viewing key also holds the outgoing viewing key, what
+  that wallet sent. It cannot spend. zcash-devtool's `init-fvk` needs a full viewing key (an
+  incoming-only UIVK is not accepted), so give the checker the key of a wallet that is used
+  only for the shop. Treat it as private: the checker accepts it only from
   `ZEC_INVOICE_UFVK` or a chmod-600 `ZEC_INVOICE_UFVK_FILE`, removes the variable from its
   environment before starting zcash-devtool, hides the key in every error, log line and
   `/api/health` reply, and creates the watch-only wallet folder (which stores the key) with
@@ -300,7 +350,8 @@ copy button puts exactly that URI on the clipboard.
 - **No server holds invoices.** Invoices live in the URL fragment, which browsers never send
   to any server. GitHub Pages only serves static files. The sales log stays in the seller's
   browser.
-- **The checker stays local.** It listens on `127.0.0.1` only, serves only the `web/` folder
+- **The checker stays local.** It listens on `127.0.0.1` only, answers only requests
+  addressed to `127.0.0.1` or `localhost` (against DNS rebinding), serves only the `web/` folder
   (path traversal refused, and tested), accepts only `GET` and `HEAD`, validates the order
   code format and the amount, and sends a strict `Content-Security-Policy`
   (`default-src 'self'`, no inline scripts) together with `nosniff`, `no-referrer` and
@@ -341,7 +392,13 @@ copy button puts exactly that URI on the clipboard.
   of an Orchard receiver are checked, but not that the Sapling or Orchard receiver is a valid
   curve point, which ZIP 316 also requires of a Consumer. Revision 2 addresses (`zu…`,
   `tu…`, still a draft) are not accepted yet.
-- **One account per checker**, and no refunds, invoice expiry or fiat prices yet.
+- **One address for all invoices.** Orders are told apart only by the memo, and every
+  buyer sees the same shop address. zcash-devtool can derive a fresh Orchard address per
+  invoice from the viewing key (`wallet gen-addr --pool orchard`), which would add a second
+  way to match payments and keep buyers unlinkable; that is not built yet.
+- **No fiat prices.** A price in KZT or USD would need an exchange-rate request from the page,
+  and testnet TAZ has no price.
+- **One account per checker**, and no refunds or invoice expiry yet.
 
 ## 9. Demo
 - **Video:** TODO: вставить ссылку перед сдачей
