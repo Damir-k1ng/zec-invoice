@@ -61,10 +61,19 @@ if (DEMO) {
     if (await wallet.init().catch((e) => { console.error("Could not import the viewing key: " + e.message); process.exit(1); })) {
       console.log("Viewing key imported (watch-only: it can see payments, never spend).");
     }
+    let lastDetails = null;
     for (;;) {
       await wallet.sync();
       if (wallet.lastError) console.error("Sync failed, will retry: " + wallet.lastError);
-      else console.log(`Synced to block ${wallet.tip}: ${wallet.payments.length} incoming payment(s).`);
+      else {
+        // Print only when something changed, so the log stays readable.
+        const details = wallet.payments.map((p) => `\n  ${p.order || "no order code"} · ${p.zats / 1e8} · ` +
+          (p.height ? `block ${p.height}, ${p.confirmations} conf.` : "not mined yet") + ` · tx ${p.txid.slice(0, 12)}…`).join("");
+        if (details !== lastDetails) {
+          console.log(`Synced to block ${wallet.tip}: ${wallet.payments.length} incoming payment(s)${details}`);
+        }
+        lastDetails = details;
+      }
       await new Promise((r) => setTimeout(r, SYNC_SECONDS * 1000));
     }
   })();

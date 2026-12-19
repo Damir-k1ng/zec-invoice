@@ -54,7 +54,10 @@ class WatchWallet {
 
   async sync() {
     try {
+      // Compact blocks carry the note value but not the memo. `enhance` downloads the full
+      // transactions of new notes, so the memo with the order code becomes readable.
       await this.wallet(["sync", "-s", this.server]);
+      await this.wallet(["enhance", "-s", this.server]);
       const out = await this.wallet(["balance", "--json"]);
       this.tip = JSON.parse(out.trim().split("\n").pop()).chain_tip_height;
       this.payments = readPayments(join(this.dir, "data.sqlite"), this.tip);
