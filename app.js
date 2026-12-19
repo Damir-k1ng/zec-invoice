@@ -156,7 +156,10 @@
     copy(location.href.split("#")[0] + Z.encodeInvoice(current), "Link copied: send it to the customer.");
   });
   $("copy-uri").addEventListener("click", function () {
-    copy($("inv-uri").textContent, "Payment request copied.");
+    var btn = $("copy-uri");
+    copy($("inv-uri").textContent, "Payment request copied: paste it into your wallet.");
+    btn.textContent = "Copied ✓";
+    setTimeout(function () { btn.textContent = "Copy payment request"; }, 2000);
   });
   $("new-invoice").addEventListener("click", function () {
     clearTimeout(pollTimer);

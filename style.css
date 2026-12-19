@@ -106,6 +106,12 @@ button, .button {
 .qr { display: flex; justify-content: center; margin: 18px 0 6px; }
 .qr svg { width: 100%; max-width: 280px; height: auto; }
 .scan { text-align: center; color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+.pay-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.pay-buttons .primary { margin-top: 0; }
+.pay-buttons .secondary { border-color: var(--zec); }
+@media (max-width: 420px) { .pay-buttons { grid-template-columns: 1fr; } }
+.hint-small { color: var(--muted); font-size: 12px; margin: 8px 0 0; text-align: center; }
+.hint-small code { white-space: nowrap; font-size: 11px; background: #f1efe8; padding: 1px 4px; border-radius: 4px; }
 
 .status {
   display: flex; align-items: center; gap: 10px;
