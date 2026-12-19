@@ -2,12 +2,27 @@
 
 **Get paid in Zcash by QR code. The payment stays private, and it finds its order by itself.**
 
+A payment-link generator stops at the QR code. ZEC Invoice also closes the loop: every invoice
+carries a random order code in the **encrypted memo**, and a watch-only checker that holds
+**only the seller's viewing key** finds the payment by that code and marks the invoice
+**Paid ✓**. No screenshots from buyers, no manual matching, no spending key on any server.
+
 Built at **Zcash Build Weekend** (19–20 December 2026, UTC+5) ·
 Category: **Payments, Finance & Commerce** · Network: **Zcash testnet (NU8)**
 
-- **Live app:** <https://damir-k1ng.github.io/zec-invoice/>
-- **Demo video:** _link to the Telegram submission post_
-- **Real testnet payment:** tx [`884162922cb9…f98b30`](#real-testnet-run) in block 4,762,675
+### Judge quick start
+Needs [Node.js](https://nodejs.org) 22.13+ and nothing else (no npm dependencies):
+
+```sh
+git clone https://github.com/Damir-k1ng/zec-invoice && cd zec-invoice
+npm test        # 59 tests
+npm run demo    # open http://localhost:8787, create an invoice, watch it turn Paid (simulated)
+```
+
+- **Live app (no install):** <https://damir-k1ng.github.io/zec-invoice/>
+- **Demo video:** TODO: вставить ссылку перед сдачей
+- **Real testnet payment:** tx [`884162922cb9…f98b30`](#real-testnet-run) in block 4,762,675,
+  found by the checker with the viewing key only
 
 <p align="center">
   <img src="docs/real-payment-paid.png" width="360" alt="A real testnet invoice marked Paid with 32 confirmations">
@@ -39,9 +54,18 @@ ZEC Invoice turns every sale into an invoice with its own random order code:
    key**. It finds the incoming payment, reads the order code from the memo, checks the
    amount, waits for confirmations, and the invoice turns **Paid ✓** by itself.
 
-No accounts, no database, no payment processor, and no third party ever sees the
-seller's sales: the chain only holds an encrypted note, and the viewing key stays on the
+No accounts, no server-side database, no payment processor, and no third party ever sees
+the seller's sales: the chain only holds an encrypted note, and the viewing key stays on the
 seller's computer.
+
+| | Plain payment-link / QR generator | ZEC Invoice |
+|---|---|---|
+| ZIP-321 QR code and link | ✅ | ✅ |
+| Knows which payment belongs to which order | ❌ the seller matches by hand | ✅ order code in the encrypted memo |
+| Confirms payment automatically | ❌ | ✅ waiting → mined → paid, underpaid, split payments |
+| Keys it needs | none | the **viewing key** only (cannot spend) |
+| Refuses addresses that would make the sale public | varies by tool | ✅ transparent and Orchard-less addresses refused |
+
 
 ```
  Seller's browser                       Buyer's wallet                 Zcash testnet
@@ -61,7 +85,8 @@ seller's computer.
 
 | What | How |
 |---|---|
-| **Shielded addresses only** | The page accepts only Unified Addresses (`u1…` / `utest1…`) and verifies their **Bech32m checksum** (ZIP 316), so a typo is caught before anyone pays. Transparent `t…` / `tex1…` addresses are refused (the payment would be public). Sapling-only `zs…` addresses are refused too, because **NU8 forbids a net deposit into the Sapling pool**. |
+| **Unified Addresses decoded under ZIP 316** | The page runs the ZIP 316 decoding procedure in the browser: Bech32m (no 90-character limit), 5-to-8-bit conversion with a zero tail, **F4Jumble⁻¹** (BLAKE2b with the `UA_F4Jumble_H` / `UA_F4Jumble_G` personalizations, written out because neither Web Crypto nor Node expose BLAKE2b personalization), the 16-byte HRP padding check, canonical compactSize typecodes and lengths in strictly ascending order, receiver lengths, no MUST-understand metadata in a Revision 0 address, not both P2PKH and P2SH, at least one shielded receiver. Tested against **all 60 Unified Address vectors** of `zcash/zcash-test-vectors`, receiver by receiver. |
+| **Orchard receiver required** | An invoice address must contain an **Orchard** receiver. Transparent `t…` / `tex1…` addresses are refused (the payment would be public). Sapling-only `zs…` addresses and Unified Addresses with only Sapling and transparent receivers are refused too: **NU8 forbids a net deposit into the Sapling pool**, so the payer would hit that rule or fall back to the transparent receiver. |
 | **ZIP-321 payment requests** | `zcash:<address>?amount=…&memo=<base64url>&message=…`, built in `web/zip321.js`: amounts in zatoshis (no floating point), memo as base64url without padding, at most 512 bytes, checked against the ZIP-321 example. The same URI goes into the QR code, the "Open in wallet" link and the "Copy payment request" button. |
 | **Encrypted memo as the order link** | The memo is `ZEC Invoice ZI-XXXX-XXXX`: a random 8-character code (about 40 bits, no look-alike characters). Nothing else about the order goes on chain. |
 | **Viewing key, never a spending key** | The checker imports the seller's **Unified Full Viewing Key** with `zcash-devtool wallet init-fvk`. It can see incoming payments and can never spend. |
@@ -106,7 +131,7 @@ and the invoice page switched to **Paid ✓ 0.01 TAZ · 32 confirmations** (scre
 ```sh
 git clone https://github.com/Damir-k1ng/zec-invoice
 cd zec-invoice
-npm test          # 30 tests, no install step
+npm test          # 59 tests, no install step
 ```
 
 The page is static HTML, CSS and JavaScript with no build step and no external requests:
@@ -140,10 +165,16 @@ simulated payment appears after 15 s and is confirmed after about 35 s. Every st
    npx zcash-testnet-wallet --dir ~/zec-shop --no-fund   # shop: prints its utest1… address
    ```
    Fund the buyer at a testnet faucet, for example <https://faucet.testnet.valargroup.dev/>.
-2. **Start the checker with the shop's viewing key** (it stays in this shell):
+2. **Start the checker with the shop's viewing key.** The key is never accepted on the
+   command line (`ps` would show it to other users). Either keep it in this shell:
    ```sh
    export ZEC_INVOICE_UFVK=$(npx zcash-testnet-wallet viewkey --dir ~/zec-shop)
    npm start
+   ```
+   or in a file that only you can read (the checker refuses the file otherwise):
+   ```sh
+   mkdir -p ~/.zec-invoice && (umask 077; npx zcash-testnet-wallet viewkey --dir ~/zec-shop > ~/.zec-invoice/ufvk)
+   ZEC_INVOICE_UFVK_FILE=~/.zec-invoice/ufvk npm start
    ```
    It prints `Viewing key imported (watch-only…)`, then a line whenever the payments change.
 3. **Create an invoice** at <http://127.0.0.1:8787> for the shop address and press
@@ -160,10 +191,21 @@ simulated payment appears after 15 s and is confirmed after about 35 s. Every st
 5. **Watch the invoice:** *Payment found in block …* after the next block, then
    **Paid ✓** after 3 confirmations (about 4 minutes on testnet).
 
-Checker options: `--port 8787`, `--confirmations 3`, `--sync-seconds 20`,
-`--server zecrocks|host:port`, `--birthday <height>`, or the environment variables
-`ZEC_INVOICE_UFVK`, `ZEC_INVOICE_BIRTHDAY`, `ZEC_INVOICE_CONFIRMATIONS`,
-`ZEC_INVOICE_SERVER` and `ZCASH_DEVTOOL`.
+Checker options, all checked at start (a bad value stops the checker with a message and exit
+code 1):
+
+| Option | Environment | Default | Allowed |
+|---|---|---|---|
+| `--port` | `PORT` | 8787 | whole number 1–65535 |
+| `--confirmations` | `ZEC_INVOICE_CONFIRMATIONS` | 3 | whole number 1–100 |
+| `--sync-seconds` | `ZEC_INVOICE_SYNC_SECONDS` | 20 | whole number 5–3600 |
+| `--birthday` | `ZEC_INVOICE_BIRTHDAY` | wallet default | whole number ≥ 1 |
+| `--server` | `ZEC_INVOICE_SERVER` | `zecrocks` | `zecrocks`, `ywallet` or `host:port` |
+| `--demo` | `ZEC_INVOICE_DEMO=1` | off | |
+| | `ZEC_INVOICE_UFVK` or `ZEC_INVOICE_UFVK_FILE` | | the viewing key (one of the two) |
+| | `ZCASH_DEVTOOL` | `zcash-devtool` on `PATH` | path to the binary |
+
+The checker always listens on `127.0.0.1`.
 
 ### C. Page only
 The [live app](https://damir-k1ng.github.io/zec-invoice/) (or
@@ -173,6 +215,10 @@ links. Without a checker, the status says that the seller's checker confirms the
 travels in the URL fragment (`#…`), which browsers never send to a server.
 `npm run pages` publishes `web/` to the `gh-pages` branch.
 
+**Sales on this device:** invoices created on the seller's device are listed under the form
+(order code, amount, status, time). The list is kept only in that browser's `localStorage`,
+is never sent anywhere, and **Clear** deletes it. Demo payments are marked *(demo)*.
+
 Shop address used in the real run (testnet):
 `utest1j8rm2x2dyaddncrk8fyyzkjkmz4mv5es56zs64qfgztqt8jnsdxawc339j056dtr48jvxf6v5z2sx7rze0rt9ldpa62syjxmmr0a9hv7tr6sxtl5ldfrx0pglagh7vn56jn8uejcvjqv9ztnrjkjws0mq67wp9mr6kqkhlyshajslq7eavtgkqaqkzzdkyyjjrjhz5j385k65cvx329`
 
@@ -180,14 +226,30 @@ Shop address used in the real run (testnet):
 ```sh
 npm test
 ```
-30 tests with Node's built-in test runner, no dependencies:
+59 tests with Node's built-in test runner, no dependencies:
 
-- **Invoice logic** (`test/zip321.test.js`, 19 tests): a real testnet Unified Address
+- **Unified Address decoding** (`test/zip316.test.js`, 10 tests): BLAKE2b digests (checked
+  against Python's `hashlib.blake2b`, with and without personalization); the F4Jumble
+  vectors and **all 60 Unified Address vectors** from
+  [zcash-test-vectors](https://github.com/zcash/zcash-test-vectors), every receiver compared
+  byte for byte; the two real testnet addresses; one refused address for each ZIP 316 rule
+  (wrong HRP padding, order, duplicates, P2PKH + P2SH, no shielded receiver, MUST-understand
+  metadata, wrong receiver length, truncation, metadata only, non-canonical compactSize,
+  non-zero tail bits); unknown typecodes ignored; Orchard-less addresses refused.
+- **Settings and the viewing key** (`test/config.test.js`, 15 tests): whole-number parsing
+  (empty, letters, 0, negative, fractions, exponents, too large); flags, environment and
+  defaults; the real checker exiting with code 1 on `--confirmations abc` and friends;
+  `--ufvk` refused without echoing the key; the key file (chmod 600 accepted, 644 refused,
+  missing file, folder, both sources set); redaction of the key in a failing
+  zcash-devtool's stderr and command line; the watch-only folder created 0700; the bounded
+  demo memory (1,000 orders, oldest forgotten) and demo timing.
+- **Invoice logic** (`test/zip321.test.js`, 23 tests): a real testnet Unified Address
   from zcash-devtool; transparent and Sapling-only addresses refused; typos caught by the
   Bech32m checksum; amounts parsed into zatoshis without floating point; the base64url
   memo checked against the ZIP-321 example; 1,000 random order codes, all distinct and
   readable; ZIP-321 URIs built and parsed back, including UTF-8 memos; the 512-byte memo
-  limit; shared invoice links, with tampered links refused.
+  limit; shared invoice links, with tampered links refused; the sales log (newest first,
+  status never goes back, capped at 200, tampered storage ignored).
 - **Payment checker** (`test/checker.test.js`, 11 tests): ZIP 302 memo decoding; outputs
   grouped by transaction; `waiting` / `underpaid` / `mined` / `paid`, including split
   payments, overpayment, unmined payments and payments for other orders; reading a
@@ -205,46 +267,84 @@ copy button puts exactly that URI on the clipboard.
 </p>
 
 ## 7. Privacy and security
-- **Only a viewing key.** The checker can see incoming payments and can never spend. The
-  spending key stays in the seller's wallet, encrypted by zcash-devtool.
-- **Nothing personal on chain.** The memo holds only a random order code. The
-  description goes into the ZIP-321 `message`, which only the payer's wallet shows and
-  which is not part of the transaction.
-- **Shielded only.** Transparent addresses are refused with an explanation, so a seller
-  cannot make sales public by accident.
-- **No server holds invoices.** Invoices live in the URL fragment, which browsers never
-  send to any server. GitHub Pages only serves static files.
-- **The checker stays local.** It listens on `127.0.0.1` only, serves only the `web/`
-  folder (path traversal refused, and tested), accepts only `GET` and `HEAD`, validates
-  the order code format and the amount, and sends a strict `Content-Security-Policy`
+
+### What Zcash provides
+- **Encrypted notes and memos.** The amount, the recipient and the memo (with the order
+  code) are encrypted on chain. Only holders of the recipient's viewing key can read them.
+- **Hidden sender and amount.** A shielded payment does not reveal on chain who paid or how
+  much. The real payment in this README went through the Ironwood shielded pool.
+
+### What depends on this app and on the servers it uses
+- **The lightwalletd server sees the seller.** The checker syncs through
+  `testnet.zec.rocks` by default: that server sees the seller's IP address and when and how
+  often the wallet syncs. It never receives the viewing key: compact blocks are downloaded
+  and decrypted on the seller's computer. But `enhance` then asks the server for the full
+  transactions of the seller's new notes by txid, so **the server can tell which
+  transactions belong to the seller** (not their amounts or memos, which stay encrypted).
+  Use `--server host:port` with your own lightwalletd to avoid this.
+- **The viewing key reveals the whole history of incoming payments** (amounts, memos,
+  times), but cannot spend. Treat it as private: the checker accepts it only from
+  `ZEC_INVOICE_UFVK` or a chmod-600 `ZEC_INVOICE_UFVK_FILE`, removes the variable from its
+  environment before starting zcash-devtool, hides the key in every error, log line and
+  `/api/health` reply, and creates the watch-only wallet folder (which stores the key) with
+  mode 0700.
+- **The order code is an identifier, not a secret.** About 40 random bits: enough that two
+  orders do not collide by chance, but anyone with the invoice link knows it. It only links a
+  payment to an order. Knowing it lets someone pay that invoice, nothing more; it gives no
+  access to the wallet or to other orders.
+- **Nothing personal on chain.** The memo holds only the order code. The description goes
+  into the ZIP-321 `message`, which only the payer's wallet shows and which is not part of
+  the transaction.
+- **Shielded only.** Transparent and Orchard-less addresses are refused with an
+  explanation, so a seller cannot make sales public by accident.
+- **No server holds invoices.** Invoices live in the URL fragment, which browsers never send
+  to any server. GitHub Pages only serves static files. The sales log stays in the seller's
+  browser.
+- **The checker stays local.** It listens on `127.0.0.1` only, serves only the `web/` folder
+  (path traversal refused, and tested), accepts only `GET` and `HEAD`, validates the order
+  code format and the amount, and sends a strict `Content-Security-Policy`
   (`default-src 'self'`, no inline scripts) together with `nosniff`, `no-referrer` and
   `frame-ancestors 'none'`.
-- **The page loads nothing from other sites**: no CDN, no analytics, no web fonts.
+- **The page loads nothing from other sites** (no CDN, analytics or web fonts), and builds
+  the sales table with `textContent` only.
 - **Mainnet looks different.** A `u1…` address switches the banner to red and the unit to
   ZEC. On testnet the banner warns that TAZ has no value.
 - **No secrets in the repository.** `.gitignore` keeps wallets, keys and `.env` files out.
+  The test key in `test/config.test.js` is a made-up string that is not a real key.
 
 ## 8. Limitations
-- **Testnet only so far.** Mainnet addresses are recognised and labelled, but the full
-  flow was tested only on testnet.
+- **Testnet only so far.** Mainnet addresses are recognised and labelled, but the full flow
+  was tested only on testnet.
 - **zcash-devtool is a developer tool**, "not production-ready" by its own README. A real
   shop would need a production light-wallet backend (for example `zcash_client_backend`
   used directly).
-- **The checker runs on the seller's computer.** By design, the public page cannot
-  confirm payments by itself: otherwise the viewing key would have to live on a server.
+- **The viewing key is visible in `ps` once, during the first import.** zcash-devtool's
+  `init-fvk` (and `import-ufvk`) accept the key only as a command-line argument: there is no
+  stdin or environment option (checked in its source, `src/commands/wallet/init_fvk.rs`).
+  The import runs once, for a few seconds, when the watch-only wallet is created; later
+  syncs do not pass the key.
+- **No mempool stage.** A payment shows up once it is mined (about 75 s on testnet).
+  lightwalletd has `GetMempoolStream` / `GetMempoolTx`, but zcash-devtool has no command
+  that lets a watch-only wallet read the mempool, and decoding mempool transactions here
+  would mean a gRPC client plus note decryption. So there is no `pending` status.
+- **No sales accounting on a server**, on purpose: nothing about the seller's sales is
+  stored outside the seller's own devices. The only list is the optional log in the seller's
+  browser, which is lost if the browser data is cleared.
+- **The checker runs on the seller's computer.** By design, the public page cannot confirm
+  payments by itself: otherwise the viewing key would have to live on a server.
 - **The buyer must keep the memo.** A wallet that drops or edits the memo pays without an
   order code. The checker then logs the payment as `no order code` and the invoice stays
   waiting. Not every wallet supports ZIP-321 memos yet.
 - **The amount comes from the seller's own invoice.** A buyer who edits their copy of the
   link to a lower amount shows up as `underpaid` on the seller's screen.
-- **No mempool stage.** A payment appears once it is mined (about 75 s on testnet).
-- **The address check is syntactic.** It verifies the Unified Address encoding and
-  checksum, not which receivers the address contains. A Unified Address without an
-  Orchard receiver could still be hard to pay after NU8.
+- **Address checks stop short of curve arithmetic.** The ZIP 316 structure and the presence
+  of an Orchard receiver are checked, but not that the Sapling or Orchard receiver is a valid
+  curve point, which ZIP 316 also requires of a Consumer. Revision 2 addresses (`zu…`,
+  `tu…`, still a draft) are not accepted yet.
 - **One account per checker**, and no refunds, invoice expiry or fiat prices yet.
 
 ## 9. Demo
-- **Video:** _link to the Telegram submission post_
+- **Video:** TODO: вставить ссылку перед сдачей
 - **Live app:** <https://damir-k1ng.github.io/zec-invoice/>
 - **Without a wallet:** `npm run demo`
 
@@ -263,6 +363,9 @@ copy button puts exactly that URI on the clipboard.
     a separate implementation;
   - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko
     Arase (MIT, vendored);
+  - test vectors from [zcash-test-vectors](https://github.com/zcash/zcash-test-vectors)
+    (MIT or Apache-2.0), copied into `test/vectors/zip316.json` with their source commit;
+  - the ZIP 316 and ZIP 321 specifications from [zcash/zips](https://github.com/zcash/zips);
   - the Valar testnet faucet and the `testnet.zec.rocks` lightwalletd server.
 
 ## 11. License
