@@ -44,14 +44,34 @@ Paste a shielded Unified Address (`utest1…` on testnet), enter an amount and p
 customer's phone; the invoice data travels in the URL fragment (`#…`), which browsers
 never send to a server.
 
+### Payment checker (watch-only)
+`server/` is a small Node.js program (no dependencies) that serves the page and answers
+`GET /api/invoices/<order>?zats=<amount>` with `waiting`, `underpaid`, `mined` or `paid`.
+
+- **Demo, no wallet needed:** `npm run demo`, open <http://localhost:8787>, create an
+  invoice: a simulated payment appears after 15 s and is confirmed after ~35 s. The page
+  marks every status as *demo, simulated*.
+- **Real testnet payments:** build the current
+  [zcash-devtool](https://github.com/zcash/zcash-devtool) (NU8-aware), export the
+  seller's viewing key, then
+  `ZCASH_DEVTOOL=$(which zcash-devtool) ZEC_INVOICE_UFVK=uviewtest1… npm start`.
+  The checker imports the key into a watch-only wallet (`init-fvk`), syncs it every 20 s
+  through `testnet.zec.rocks`, reads the incoming notes from the wallet database and
+  matches them to orders by the code in the memo. An order is paid after 3 confirmations
+  (`--confirmations N`); several payments for one order add up, and a short payment shows
+  as underpaid.
+
 ## 6. Testing
 ```
 npm test
 ```
-19 unit tests cover address checks (transparent and Sapling-only addresses are
+`npm test` runs 30 tests. The invoice tests cover address checks (transparent and Sapling-only addresses are
 refused, typos are caught by the Bech32m checksum), amount parsing without floating
 point, base64url memos (checked against the ZIP-321 example), order codes, ZIP-321
-URIs and shared invoice links.
+URIs and shared invoice links. The checker tests cover ZIP 302 memo decoding, grouping
+of outputs by transaction, the waiting / underpaid / mined / paid rules, reading a wallet
+database, and the HTTP server (security headers, bad order codes and amounts, path
+traversal).
 
 ## 7. Privacy and security
 - No spending keys in the project, only a viewing key.

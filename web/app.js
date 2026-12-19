@@ -115,20 +115,21 @@
         })
         .then(function (s) {
           if (current !== inv) return;
+          var tag = s.demo ? " (demo, simulated)" : "";
+          var unit = unitFor(Z.checkAddress(inv.address).network);
           if (s.status === "paid") {
-            setStatus("paid", "Paid ✓ " + Z.formatZec(s.zats) + " " + unitFor(Z.checkAddress(inv.address).network) +
-              " · " + s.confirmations + " confirmations");
+            setStatus("paid", "Paid ✓ " + Z.formatZec(s.zats) + " " + unit + " · " + s.confirmations + " confirmations" + tag);
             return; // final state: stop polling
           }
           if (s.status === "underpaid") {
-            setStatus("mined", "Received " + Z.formatZec(s.zats) + " of " + inv.amount + ": waiting for the rest…");
+            setStatus("mined", "Received " + Z.formatZec(s.zats) + " of " + inv.amount + " " + unit + ": waiting for the rest…" + tag);
           } else if (s.status === "mined") {
             setStatus("mined", "Payment found in block " + s.height + ", waiting for confirmations (" +
-              s.confirmations + "/" + s.required + ")…");
+              s.confirmations + "/" + s.required + ")…" + tag);
           } else {
-            setStatus("waiting", "Waiting for payment…");
+            setStatus("waiting", "Waiting for payment…" + tag);
           }
-          pollTimer = setTimeout(tick, 10000);
+          pollTimer = setTimeout(tick, 5000);
         })
         .catch(function () {
           if (current !== inv) return;

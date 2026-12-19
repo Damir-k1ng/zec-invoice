@@ -8,6 +8,8 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "start": "node server/server.js",
+    "demo": "node server/server.js --demo"
   }
 }
