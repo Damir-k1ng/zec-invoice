@@ -39,7 +39,7 @@ npm run demo    # open http://localhost:8787, create an invoice, watch it turn P
 </p>
 
 ## 1. Team
-- **Damir Kabdulla**, solo builder
+- **Damir Nurkenov**, solo builder
 
 ## 2. Project description
 
