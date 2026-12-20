@@ -30,7 +30,7 @@ npm run demo    # open http://localhost:8787, create an invoice, watch it turn P
 - **Threat model:** [SECURITY.md](SECURITY.md).
 
 - **Live app (no install):** <https://damir-k1ng.github.io/zec-invoice/>
-- **Demo video:** TODO: вставить ссылку перед сдачей
+- **Demo video (70 seconds):** <https://youtu.be/6r8OWkt1SbQ>
 - **Real testnet payments:** 6 payments to the demo shop (paid, top-up, underpaid, overpaid,
   no memo), all re-checked on chain by `npm run verify`: **all claims hold** ([PROOF.md](PROOF.md))
 
@@ -404,7 +404,7 @@ copy button puts exactly that URI on the clipboard.
 - **One account per checker**, and no refunds or invoice expiry yet.
 
 ## 9. Demo
-- **Video:** TODO: вставить ссылку перед сдачей
+- **Video (70 seconds):** <https://youtu.be/6r8OWkt1SbQ>
 - **Live app:** <https://damir-k1ng.github.io/zec-invoice/>
 - **Without a wallet:** `npm run demo`
 
